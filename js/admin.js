@@ -84,15 +84,39 @@ $("login").onsubmit = async e => {
       body: JSON.stringify({ email: $("user").value.trim().toLowerCase() + "@sekolah.sch.id", password: $("sandi").value })
     });
     if (!res.ok) throw new Error("Username atau password salah.");
-    mulai(await ambilData((await res.json()).access_token));
+    const sesi = await res.json();
+    simpanSesi(sesi.access_token, sesi.expires_in);
+    mulai(await ambilData(sesi.access_token));
   } catch (err) {
     $("pesan").textContent = err.message;
   }
 };
 
-if (CONFIG.SUPABASE_URL && CONFIG.SUPABASE_KEY) {
-  $("login").hidden = false;
-} else {
-  $("pesan").textContent = "Mode demo: hanya menampilkan data yang diisi di browser ini.";
-  mulai(JSON.parse(localStorage.getItem("nilai_demo") || "[]").reverse());
+// Sesi login disimpan di tab ini saja (hilang saat tab ditutup) dan kedaluwarsa otomatis.
+const KUNCI_SESI = "sesi_admin";
+function simpanSesi(token, detik) {
+  try { sessionStorage.setItem(KUNCI_SESI, JSON.stringify({ token, habis: Date.now() + (detik - 60) * 1000 })); } catch {}
 }
+function bacaSesi() {
+  try {
+    const s = JSON.parse(sessionStorage.getItem(KUNCI_SESI));
+    return s && s.habis > Date.now() ? s.token : null;
+  } catch { return null; }
+}
+function hapusSesi() { try { sessionStorage.removeItem(KUNCI_SESI); } catch {} }
+
+$("keluar").onclick = () => { hapusSesi(); location.reload(); };
+
+(async () => {
+  if (!(CONFIG.SUPABASE_URL && CONFIG.SUPABASE_KEY)) {
+    $("pesan").textContent = "Mode demo: hanya menampilkan data yang diisi di browser ini.";
+    $("keluar").hidden = true;
+    return mulai(JSON.parse(localStorage.getItem("nilai_demo") || "[]").reverse());
+  }
+  const token = bacaSesi();
+  if (token) {
+    try { return mulai(await ambilData(token)); }
+    catch { hapusSesi(); $("pesan").textContent = "Sesi berakhir, silakan masuk lagi."; }
+  }
+  $("login").hidden = false;
+})();
