@@ -1,29 +1,40 @@
 const $ = id => document.getElementById(id);
-let semua = [], tampilan = [];
+const UKURAN = 20;
+const LIVE = !!(CONFIG.SUPABASE_URL && CONFIG.SUPABASE_KEY);
+let semua = [], tampilan = [], urut = { k: "dibuat", arah: -1 }, hal = 1, pilih = new Set(), catatanKosong = "";
 
 function el(tag, props = {}, ...anak) {
   const e = Object.assign(document.createElement(tag), props);
   e.append(...anak);
   return e;
 }
+const idDari = s => s.id ?? s.nisn;
+const nilaiDari = (s, i, sem) => s.nilai?.[i]?.semester?.[sem] ?? "";
+function rata(s) {
+  const a = (s.nilai || []).flatMap(m => Object.values(m.semester || {})).filter(Number.isFinite);
+  return a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+}
+const fmt = n => n == null ? "-" : n.toFixed(2);
+const hariIni = s => s.dibuat && new Date(s.dibuat).toDateString() === new Date().toDateString();
 
-// Boleh ketik "admin" saja, atau email lengkap
+function toast(teks, salah) {
+  const t = $("toast");
+  t.textContent = teks; t.className = "tampil" + (salah ? " salah" : "");
+  clearTimeout(toast.w); toast.w = setTimeout(() => t.className = "", 3500);
+}
+
+/* ---------- Data ---------- */
 function emailDari(teks) {
   const t = teks.trim().toLowerCase();
   return t.includes("@") ? t : t + "@sekolah.sch.id";
 }
-
-let catatanKosong = "";
-// Jika daftar kosong, cari tahu apakah akun ini terdaftar sebagai admin
 async function periksaAdmin(token) {
   const res = await fetch(CONFIG.SUPABASE_URL + "/rest/v1/admin?select=user_id",
     { headers: { apikey: CONFIG.SUPABASE_KEY, Authorization: "Bearer " + token } });
   const baris = res.ok ? await res.json() : [];
-  catatanKosong = baris.length
-    ? "Belum ada data siswa yang masuk."
-    : "Akun ini belum terdaftar sebagai admin, jadi data tidak ditampilkan. Jalankan perbaikan di SQL Editor Supabase (lihat panduan).";
+  catatanKosong = baris.length ? "Belum ada data siswa yang masuk."
+    : "Akun ini belum terdaftar sebagai admin, jadi data tidak ditampilkan. Jalankan perbaikan di SQL Editor Supabase.";
 }
-
 async function ambilData(token) {
   const hasil = [];
   for (let awal = 0; ; awal += 1000) {
@@ -38,38 +49,89 @@ async function ambilData(token) {
     }
   }
 }
+const dataDemo = () => JSON.parse(localStorage.getItem("nilai_demo") || "[]").reverse();
 
+/* ---------- Tampilan ---------- */
 function isiPilihan(id, kunci, label) {
+  const lama = $(id).value;
   const unik = [...new Set(semua.map(s => s[kunci]).filter(Boolean))].sort();
-  $(id).replaceChildren(el("option", { value: "", textContent: label }),
-    ...unik.map(v => el("option", { value: v, textContent: v })));
+  $(id).replaceChildren(el("option", { value: "", textContent: label }), ...unik.map(v => el("option", { value: v, textContent: v })));
+  if (unik.includes(lama)) $(id).value = lama;
 }
 
-function mulai(data) {
-  semua = data;
-  isiPilihan("fKelas", "kelas", "Semua kelas");
-  isiPilihan("fJurusan", "jurusan", "Semua jurusan");
-  $("login").hidden = true;
-  $("pesan").textContent = data.length ? "" : catatanKosong;
-  $("panel").hidden = false;
-  saring();
+function statistik() {
+  const rs = semua.map(rata).filter(r => r != null);
+  const per = {};
+  semua.forEach(s => per[s.jurusan] = (per[s.jurusan] || 0) + 1);
+  const urutan = Object.entries(per).sort((a, b) => b[1] - a[1]);
+  const kartu = [["Total siswa", semua.length], ["Rata-rata nilai", rs.length ? fmt(rs.reduce((a, b) => a + b) / rs.length) : "-"],
+    ["Masuk hari ini", semua.filter(hariIni).length], ["Jurusan terbanyak", urutan[0] ? urutan[0][0] : "-"]];
+  $("stat").replaceChildren(...kartu.map(([l, v]) => el("div", { className: "kartu angka" }, el("small", { textContent: l }), el("strong", { textContent: v }))));
+  const maks = urutan[0] ? urutan[0][1] : 1;
+  $("grafik").replaceChildren(...(urutan.length ? urutan.map(([j, n]) => el("div", { className: "batang" },
+    el("span", { textContent: j }), el("i", {}, el("b", { style: "width:" + (n / maks * 100) + "%" })), el("em", { textContent: n })))
+    : [el("p", { textContent: "Belum ada data." })]));
 }
 
 function saring() {
   const q = $("nama").value.trim().toLowerCase();
-  tampilan = semua.filter(s => (s.nama || "").toLowerCase().includes(q)
+  tampilan = semua.filter(s => ((s.nama || "").toLowerCase().includes(q) || (s.nisn || "").includes(q))
     && (!$("fKelas").value || s.kelas === $("fKelas").value)
     && (!$("fJurusan").value || s.jurusan === $("fJurusan").value));
-  $("jumlah").textContent = tampilan.length + " dari " + semua.length + " siswa";
-  $("daftar").replaceChildren(...tampilan.map((s, i) => {
-    return el("tr", {}, ...[i + 1, s.nama, s.nisn, s.kelas || "-", s.jurusan].map(v => el("td", { textContent: v })), el("td", {}, menuAksi(s)));
-  }));
+  hal = 1; render();
 }
 
-// Menu titik tiga per baris
+function urutkan() {
+  const { k, arah } = urut;
+  const nilai = s => k === "rata" ? (rata(s) ?? -1) : (s[k] ?? "");
+  tampilan.sort((a, b) => {
+    const x = nilai(a), y = nilai(b);
+    return (typeof x === "number" ? x - y : String(x).localeCompare(String(y), "id", { numeric: true })) * arah;
+  });
+}
+
+function render() {
+  urutkan();
+  const total = Math.max(1, Math.ceil(tampilan.length / UKURAN));
+  hal = Math.min(hal, total);
+  const awal = (hal - 1) * UKURAN, baris = tampilan.slice(awal, awal + UKURAN);
+  $("jumlah").textContent = tampilan.length + " dari " + semua.length + " siswa";
+  $("infoHal").textContent = "Halaman " + hal + " dari " + total;
+  $("prev").disabled = hal <= 1; $("next").disabled = hal >= total;
+  document.querySelectorAll("th[data-k]").forEach(th => th.setAttribute("aria-sort", th.dataset.k === urut.k ? (urut.arah > 0 ? "ascending" : "descending") : "none"));
+  $("daftar").replaceChildren(...baris.map((s, i) => {
+    const cek = el("input", { type: "checkbox", checked: pilih.has(idDari(s)) });
+    cek.setAttribute("aria-label", "Pilih " + s.nama);
+    cek.onchange = () => { cek.checked ? pilih.add(idDari(s)) : pilih.delete(idDari(s)); status(); };
+    const r = rata(s);
+    const nama = el("td", {}, s.nama, ...(hariIni(s) ? [el("span", { className: "baru", textContent: "Baru" })] : []));
+    const lencana = el("span", { className: "nilai " + (r == null ? "" : r >= 85 ? "tinggi" : r >= 75 ? "sedang" : "rendah"), textContent: fmt(r) });
+    return el("tr", {}, el("td", {}, cek), el("td", { textContent: awal + i + 1 }), nama, el("td", { textContent: s.nisn }),
+      el("td", { textContent: s.kelas || "-" }), el("td", { textContent: s.jurusan }), el("td", {}, lencana), el("td", {}, menuAksi(s)));
+  }));
+  status();
+}
+
+function status() {
+  $("hapusPilih").hidden = !pilih.size;
+  $("hapusPilih").textContent = "🗑 Hapus " + pilih.size + " terpilih";
+  const ada = [...$("daftar").querySelectorAll('input[type="checkbox"]')];
+  $("semua").checked = ada.length > 0 && ada.every(c => c.checked);
+}
+
+function mulai(data) {
+  semua = data; pilih.clear();
+  isiPilihan("fKelas", "kelas", "Semua kelas"); isiPilihan("fJurusan", "jurusan", "Semua jurusan");
+  $("login").hidden = true; $("panel").hidden = false;
+  $("pesan").textContent = data.length ? "" : catatanKosong;
+  $("diperbarui").textContent = "Diperbarui " + new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+  statistik(); saring();
+}
+
+/* ---------- Aksi ---------- */
 function menuAksi(siswa) {
   const lihat = el("button", { type: "button", textContent: "Lihat nilai", onclick: () => { tutupMenu(); rincian(siswa); } });
-  const hapus = el("button", { type: "button", className: "bahaya", textContent: "Hapus", onclick: () => { tutupMenu(); hapusSiswa(siswa); } });
+  const hapus = el("button", { type: "button", className: "bahaya", textContent: "Hapus", onclick: () => { tutupMenu(); hapusData([siswa]); } });
   const isi = el("div", { className: "isi-menu" }, lihat, hapus);
   const ikon = el("summary", { textContent: "⋮", title: "Aksi" });
   ikon.setAttribute("aria-label", "Aksi untuk " + siswa.nama);
@@ -88,58 +150,89 @@ document.addEventListener("click", e => { if (!e.target.closest("details.menu"))
 addEventListener("scroll", tutupMenu, true);
 addEventListener("resize", tutupMenu);
 
-async function hapusSiswa(siswa) {
-  if (!confirm("Hapus data " + siswa.nama + " (NISN " + siswa.nisn + ")?\nData di database ikut terhapus dan tidak bisa dikembalikan.")) return;
-  $("pesan").textContent = "";
+async function hapusData(daftar) {
+  const teks = daftar.length === 1 ? daftar[0].nama + " (NISN " + daftar[0].nisn + ")" : daftar.length + " data siswa";
+  if (!confirm("Hapus " + teks + "?\nData di database ikut terhapus dan tidak bisa dikembalikan.")) return;
   try {
-    if (CONFIG.SUPABASE_URL && CONFIG.SUPABASE_KEY) {
+    if (LIVE) {
       const token = bacaSesi();
       if (!token) throw new Error("Sesi berakhir, silakan muat ulang lalu masuk lagi.");
-      const res = await fetch(CONFIG.SUPABASE_URL + "/rest/v1/siswa_nilai?id=eq." + encodeURIComponent(siswa.id),
+      const ids = daftar.map(s => Number(s.id));
+      const res = await fetch(CONFIG.SUPABASE_URL + "/rest/v1/siswa_nilai?id=in.(" + ids.join(",") + ")",
         { method: "DELETE", headers: { apikey: CONFIG.SUPABASE_KEY, Authorization: "Bearer " + token, Prefer: "return=representation" } });
-      if (!res.ok) throw new Error("Gagal menghapus (kode " + res.status + ").");
-      if (!(await res.json()).length) throw new Error("Tidak ada yang terhapus. Jalankan database/hapus.sql di SQL Editor Supabase.");
+      if (!res.ok) throw new Error("Gagal menghapus (kode " + res.status + "). Jalankan database/hapus.sql.");
+      if ((await res.json()).length !== ids.length) throw new Error("Sebagian data tidak terhapus. Jalankan database/hapus.sql.");
     } else {
-      const sisa = JSON.parse(localStorage.getItem("nilai_demo") || "[]").filter(d => d.nisn !== siswa.nisn);
-      localStorage.setItem("nilai_demo", JSON.stringify(sisa));
+      const nisn = new Set(daftar.map(s => s.nisn));
+      localStorage.setItem("nilai_demo", JSON.stringify(JSON.parse(localStorage.getItem("nilai_demo") || "[]").filter(d => !nisn.has(d.nisn))));
     }
-    semua = semua.filter(d => d !== siswa);
-    isiPilihan("fKelas", "kelas", "Semua kelas");
-    isiPilihan("fJurusan", "jurusan", "Semua jurusan");
-    saring();
-    $("pesan").textContent = "";
-  } catch (err) {
-    $("pesan").textContent = err.message;
-  }
+    const hapus = new Set(daftar);
+    semua = semua.filter(s => !hapus.has(s)); pilih.clear();
+    isiPilihan("fKelas", "kelas", "Semua kelas"); isiPilihan("fJurusan", "jurusan", "Semua jurusan");
+    statistik(); saring(); toast(daftar.length + " data terhapus");
+  } catch (err) { toast(err.message, true); }
 }
-
-const nilaiDari = (s, i, sem) => s.nilai?.[i]?.semester?.[sem] ?? "";
 
 function rincian(s) {
   $("dNama").textContent = s.nama;
+  $("dInfo").textContent = [s.nisn, s.kelas, s.jurusan, s.sekolah].filter(Boolean).join(" • ") + "  |  Rata-rata " + fmt(rata(s));
+  const rataSem = SEMESTER.map(sem => {
+    const a = MAPEL.map(([, ], i) => Number(nilaiDari(s, i, sem))).filter((v, i) => nilaiDari(s, i, sem) !== "");
+    return a.length ? (a.reduce((x, y) => x + y) / a.length).toFixed(2) : "-";
+  });
   $("dNilai").replaceChildren(el("table", {},
     el("tr", {}, ...["Mata pelajaran", ...SEMESTER].map(t => el("th", { textContent: t }))),
-    ...MAPEL.map(([mapel], i) => el("tr", {}, el("td", { textContent: mapel }),
-      ...SEMESTER.map(sem => el("td", { textContent: nilaiDari(s, i, sem) }))))));
+    ...MAPEL.map(([mapel], i) => el("tr", {}, el("td", { textContent: mapel }), ...SEMESTER.map(sem => el("td", { textContent: nilaiDari(s, i, sem) })))),
+    el("tr", { className: "total" }, el("td", { textContent: "Rata-rata semester" }), ...rataSem.map(v => el("td", { textContent: v })))));
   $("detail").showModal();
 }
 
 // Format default. Ubah bagian ini jika format Excel resmi sudah ada.
 function ekspor() {
-  if (!tampilan.length) return $("pesan").textContent = "Tidak ada data untuk diekspor.";
-  if (!window.XLSX) return $("pesan").textContent = "Pustaka Excel gagal dimuat. Periksa internet.";
-  const judul = ["No", "Nama", "NISN", "Kelas", "Jurusan", "Sekolah", "NPSN",
+  const sumber = pilih.size ? semua.filter(s => pilih.has(idDari(s))) : tampilan;
+  if (!sumber.length) return toast("Tidak ada data untuk diekspor.", true);
+  if (!window.XLSX) return toast("Pustaka Excel gagal dimuat. Periksa internet.", true);
+  const judul = ["No", "Nama", "NISN", "Kelas", "Jurusan", "Sekolah", "NPSN", "Rata-rata",
     ...MAPEL.flatMap(([mapel, aktif]) => aktif.map(sem => mapel + " (" + sem + ")"))];
-  const baris = tampilan.map((s, n) => [n + 1, s.nama, s.nisn, s.kelas || "", s.jurusan, s.sekolah, s.npsn,
+  const baris = sumber.map((s, n) => [n + 1, s.nama, s.nisn, s.kelas || "", s.jurusan, s.sekolah, s.npsn, rata(s) == null ? "" : Number(rata(s).toFixed(2)),
     ...MAPEL.flatMap(([, aktif], i) => aktif.map(sem => nilaiDari(s, i, sem)))]);
   const buku = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(buku, XLSX.utils.aoa_to_sheet([judul, ...baris]), "Nilai");
   XLSX.writeFile(buku, "data-nilai-siswa.xlsx");
+  toast(sumber.length + " siswa diekspor");
 }
 
+/* ---------- Pemasangan ---------- */
 $("cari").onsubmit = e => { e.preventDefault(); saring(); };
-$("fKelas").onchange = $("fJurusan").onchange = saring;
+$("nama").oninput = $("fKelas").onchange = $("fJurusan").onchange = saring;
 $("ekspor").onclick = ekspor;
+$("hapusPilih").onclick = () => hapusData(semua.filter(s => pilih.has(idDari(s))));
+$("prev").onclick = () => { hal--; render(); };
+$("next").onclick = () => { hal++; render(); };
+$("semua").onchange = e => {
+  tampilan.slice((hal - 1) * UKURAN, hal * UKURAN).forEach(s => e.target.checked ? pilih.add(idDari(s)) : pilih.delete(idDari(s)));
+  render();
+};
+document.querySelectorAll("th[data-k]").forEach(th => th.onclick = () => {
+  urut = { k: th.dataset.k, arah: urut.k === th.dataset.k ? -urut.arah : 1 }; render();
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "/" && !/input|select|textarea/i.test(document.activeElement.tagName)) { e.preventDefault(); $("nama").focus(); }
+});
+
+const KUNCI_SESI = "sesi_admin";
+function simpanSesi(token, detik) {
+  try { sessionStorage.setItem(KUNCI_SESI, JSON.stringify({ token, habis: Date.now() + (detik - 60) * 1000 })); } catch {}
+}
+function bacaSesi() {
+  try { const s = JSON.parse(sessionStorage.getItem(KUNCI_SESI)); return s && s.habis > Date.now() ? s.token : null; } catch { return null; }
+}
+function hapusSesi() { try { sessionStorage.removeItem(KUNCI_SESI); } catch {} }
+$("keluar").onclick = () => { hapusSesi(); location.reload(); };
+$("muat").onclick = async () => {
+  try { mulai(LIVE ? await ambilData(bacaSesi()) : dataDemo()); toast("Data diperbarui"); }
+  catch (err) { toast("Sesi berakhir, muat ulang halaman lalu masuk lagi.", true); }
+};
 
 $("login").onsubmit = async e => {
   e.preventDefault();
@@ -151,8 +244,8 @@ $("login").onsubmit = async e => {
       body: JSON.stringify({ email: emailDari($("user").value), password: $("sandi").value })
     });
     if (!res.ok) {
-      const e = await res.json().catch(() => ({}));
-      const alasan = e.error_description || e.msg || e.message || "";
+      const j = await res.json().catch(() => ({}));
+      const alasan = j.error_description || j.msg || j.message || "";
       if (/invalid login/i.test(alasan)) throw new Error("Username atau password salah.");
       if (/not confirmed/i.test(alasan)) throw new Error("Akun belum dikonfirmasi. Aktifkan Auto Confirm di Supabase.");
       throw new Error("Login ditolak Supabase (kode " + res.status + "): " + alasan + " Periksa SUPABASE_KEY di config.js.");
@@ -162,31 +255,15 @@ $("login").onsubmit = async e => {
     mulai(await ambilData(sesi.access_token));
   } catch (err) {
     $("pesan").textContent = /fetch|network|load failed/i.test(err.message)
-      ? "Tidak bisa terhubung ke Supabase. Periksa SUPABASE_URL di config.js dan koneksi internet."
-      : err.message;
+      ? "Tidak bisa terhubung ke Supabase. Periksa SUPABASE_URL di config.js dan koneksi internet." : err.message;
   }
 };
 
-// Sesi login disimpan di tab ini saja (hilang saat tab ditutup) dan kedaluwarsa otomatis.
-const KUNCI_SESI = "sesi_admin";
-function simpanSesi(token, detik) {
-  try { sessionStorage.setItem(KUNCI_SESI, JSON.stringify({ token, habis: Date.now() + (detik - 60) * 1000 })); } catch {}
-}
-function bacaSesi() {
-  try {
-    const s = JSON.parse(sessionStorage.getItem(KUNCI_SESI));
-    return s && s.habis > Date.now() ? s.token : null;
-  } catch { return null; }
-}
-function hapusSesi() { try { sessionStorage.removeItem(KUNCI_SESI); } catch {} }
-
-$("keluar").onclick = () => { hapusSesi(); location.reload(); };
-
 (async () => {
-  if (!(CONFIG.SUPABASE_URL && CONFIG.SUPABASE_KEY)) {
+  if (!LIVE) {
     $("pesan").textContent = "Mode demo: hanya menampilkan data yang diisi di browser ini.";
     $("keluar").hidden = true;
-    return mulai(JSON.parse(localStorage.getItem("nilai_demo") || "[]").reverse());
+    return mulai(dataDemo());
   }
   const token = bacaSesi();
   if (token) {

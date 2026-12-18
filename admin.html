@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Admin - Persiapan SNPMB</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap">
 <link rel="icon" href="img/favicon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -14,23 +14,33 @@
   <form id="login" class="kartu" hidden>
     <h2>Masuk admin</h2>
     <label>Username<input type="text" id="user" autocomplete="username" required></label>
-    <label>Password<input type="password" id="sandi" required></label>
+    <label>Password<input type="password" id="sandi" autocomplete="current-password" required></label>
     <button type="submit">Masuk</button>
   </form>
   <p id="pesan" role="alert"></p>
-  <section id="panel" class="kartu" hidden>
-    <form id="cari" class="alat">
-      <input type="search" id="nama" placeholder="Cari nama siswa" aria-label="Cari nama siswa">
-      <button type="submit">Cari</button>
-      <select id="fKelas" aria-label="Filter kelas"></select>
-      <select id="fJurusan" aria-label="Filter jurusan"></select>
-      <button type="button" id="ekspor">Export Excel</button>
-      <button type="button" id="keluar">Keluar</button>
-    </form>
-    <p id="jumlah"></p>
-    <div class="gulir"><table><thead><tr><th>No</th><th>Nama</th><th>NISN</th><th>Kelas</th><th>Jurusan</th><th>Aksi</th></tr></thead><tbody id="daftar"></tbody></table></div>
-  </section>
-  <dialog id="detail"><h2 id="dNama"></h2><div class="gulir" id="dNilai"></div><form method="dialog"><button>Tutup</button></form></dialog>
+  <div id="panel" hidden>
+    <div class="bar"><div><h1>Dashboard</h1><p id="diperbarui"></p></div>
+      <div><button type="button" id="muat" class="sekunder">⟳ Muat ulang</button> <button type="button" id="keluar" class="sekunder">Keluar</button></div></div>
+    <section id="stat" class="stat"></section>
+    <section class="kartu"><h2 class="judul">Siswa per jurusan</h2><div id="grafik"></div></section>
+    <section class="kartu">
+      <form id="cari" class="alat">
+        <input type="search" id="nama" placeholder="Cari nama atau NISN  (tekan /)" aria-label="Cari nama atau NISN">
+        <button type="submit">Cari</button>
+        <select id="fKelas" aria-label="Filter kelas"></select>
+        <select id="fJurusan" aria-label="Filter jurusan"></select>
+        <button type="button" id="ekspor">⬇ Export Excel</button>
+      </form>
+      <div class="info"><span id="jumlah"></span><button type="button" id="hapusPilih" class="bahaya-btn" hidden></button></div>
+      <div class="gulir"><table><thead><tr>
+        <th><input type="checkbox" id="semua" aria-label="Pilih semua di halaman ini"></th><th>No</th>
+        <th data-k="nama">Nama</th><th data-k="nisn">NISN</th><th data-k="kelas">Kelas</th><th data-k="jurusan">Jurusan</th><th data-k="rata">Rata-rata</th><th>Aksi</th>
+      </tr></thead><tbody id="daftar"></tbody></table></div>
+      <div class="halaman"><button type="button" id="prev" class="sekunder">← Sebelumnya</button><span id="infoHal"></span><button type="button" id="next" class="sekunder">Berikutnya →</button></div>
+    </section>
+  </div>
+  <dialog id="detail"><h2 id="dNama"></h2><p id="dInfo"></p><div class="gulir" id="dNilai"></div><form method="dialog"><button>Tutup</button></form></dialog>
+  <div id="toast" role="status"></div>
 </div>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <script src="js/config.js"></script>
