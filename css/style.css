@@ -69,3 +69,12 @@ input::placeholder{color:#8495b0}
 dialog{width:min(720px,94vw);color:inherit;border:1px solid var(--garis);border-radius:16px}
 .tombol-admin{background:var(--biru);color:#fff;text-decoration:none;font-weight:600;padding:8px 16px;border-radius:10px}
 .tombol-admin:focus-visible{outline:3px solid #102a4c}
+img.logo{width:44px;height:44px;object-fit:contain;padding:0;background:none;border-radius:0}
+
+/* Rapikan di HP */
+nav{flex-wrap:wrap}
+@media(max-width:760px){
+  header{padding:20px}
+  td:nth-child(2){position:sticky;left:0;background:#fff;min-width:150px;box-shadow:2px 0 0 var(--garis)}
+  .alat input,.alat select{flex:1 1 100%}
+}

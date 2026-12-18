@@ -5,14 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Admin - Persiapan SNPMB</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap">
+<link rel="icon" href="img/favicon.png">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<nav><span class="logo">🎓</span><div><strong>Admin SNPMB</strong><small>Data siswa yang masuk</small></div><a class="lencana" href="index.html">Ke form siswa</a></nav>
+<nav><img class="logo" src="img/logo.png" alt="Logo SMK Negeri 1 Kota Bekasi" width="44" height="44"><div><strong>Admin SNPMB</strong><small>Data siswa yang masuk</small></div><a class="lencana" href="index.html">Ke form siswa</a></nav>
 <div class="admin">
   <form id="login" class="kartu" hidden>
     <h2>Masuk admin</h2>
-    <label>Email<input type="email" id="email" required></label>
+    <label>Username<input type="text" id="user" autocomplete="username" required></label>
     <label>Password<input type="password" id="sandi" required></label>
     <button type="submit">Masuk</button>
   </form>

@@ -81,9 +81,9 @@ $("login").onsubmit = async e => {
     const res = await fetch(CONFIG.SUPABASE_URL + "/auth/v1/token?grant_type=password", {
       method: "POST",
       headers: { apikey: CONFIG.SUPABASE_KEY, "Content-Type": "application/json" },
-      body: JSON.stringify({ email: $("email").value, password: $("sandi").value })
+      body: JSON.stringify({ email: $("user").value.trim().toLowerCase() + "@sekolah.sch.id", password: $("sandi").value })
     });
-    if (!res.ok) throw new Error("Email atau password salah.");
+    if (!res.ok) throw new Error("Username atau password salah.");
     mulai(await ambilData((await res.json()).access_token));
   } catch (err) {
     $("pesan").textContent = err.message;
