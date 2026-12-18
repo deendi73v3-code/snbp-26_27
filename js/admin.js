@@ -7,6 +7,12 @@ function el(tag, props = {}, ...anak) {
   return e;
 }
 
+// Boleh ketik "admin" saja, atau email lengkap
+function emailDari(teks) {
+  const t = teks.trim().toLowerCase();
+  return t.includes("@") ? t : t + "@sekolah.sch.id";
+}
+
 async function ambilData(token) {
   const hasil = [];
   for (let awal = 0; ; awal += 1000) {
@@ -81,7 +87,7 @@ $("login").onsubmit = async e => {
     const res = await fetch(CONFIG.SUPABASE_URL + "/auth/v1/token?grant_type=password", {
       method: "POST",
       headers: { apikey: CONFIG.SUPABASE_KEY, "Content-Type": "application/json" },
-      body: JSON.stringify({ email: $("user").value.trim().toLowerCase() + "@sekolah.sch.id", password: $("sandi").value })
+      body: JSON.stringify({ email: emailDari($("user").value), password: $("sandi").value })
     });
     if (!res.ok) throw new Error("Username atau password salah.");
     const sesi = await res.json();
