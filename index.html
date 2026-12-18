@@ -1,40 +1,72 @@
 <!doctype html>
 <html lang="id">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Persiapan SNPMB</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap">
-<link rel="stylesheet" href="css/style.css">
-</head>
-<body>
-<nav><span class="logo">🎓</span><div><strong>Persiapan SNPMB</strong><small>Portal data akademik siswa</small></div><span class="lencana">Mode persiapan</span><a class="tombol-admin" href="admin.html">Admin →</a></nav>
-<main>
-  <header>
-    <div><small>Persiapan masuk perguruan tinggi</small><h1>Input Data SNPMB</h1><p>Siapkan biodata dan nilai rapor sebelum mendaftar ke perguruan tinggi.</p></div>
-    <div class="tahap">Tahap pengisian<p><b id="nomor">01</b> / 02</p><progress id="maju" max="2" value="1"></progress></div>
-  </header>
-  <aside>
-    <div class="kartu"><small>Alur pengisian</small>
-      <button type="button" id="nav1"><b>01</b> Biodata</button>
-      <button type="button" id="nav2"><b>02</b> Nilai rapor</button>
-    </div>
-    <div class="panduan"><strong>Panduan pengisian</strong><p id="panduan"></p></div>
-    <div class="kartu" id="ringkas" hidden></div>
-  </aside>
-  <form id="form" class="kartu" novalidate>
-    <div id="isi"></div>
-    <p id="pesan" role="alert"></p>
-    <div class="aksi">
-      <button type="button" id="kembali" class="sekunder">← Kembali ke biodata</button>
-      <button type="submit" id="lanjut"></button>
-    </div>
-  </form>
-</main>
-<footer><strong>Persiapan SNPMB</strong><span>Alat bantu pengisian, bukan portal resmi SNPMB</span></footer>
-<script src="js/config.js"></script>
-<script src="js/mapel.js"></script>
-<script src="js/database.js"></script>
-<script src="js/app.js"></script>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Persiapan SNPMB</title>
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap"
+    />
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <nav>
+      <div class="tema">
+        <img src="Logo.png" alt="" />
+      <div>
+        <strong>Persiapan SNPMB</strong
+        ><small>Portal data akademik siswa</small>
+      </div>
+      <span class="lencana">Mode persiapan</span
+      ><a class="tombol-admin" href="admin.html">Admin →</a>
+    </nav>
+    <main>
+      <header>
+        <div>
+          <small>Persiapan masuk perguruan tinggi</small>
+          <h1>Input Data SNPMB</h1>
+          <p>
+            Siapkan biodata dan nilai rapor sebelum mendaftar ke perguruan
+            tinggi.
+          </p>
+        </div>
+        <div class="tahap">
+          Tahap pengisian
+          <p><b id="nomor">01</b> / 02</p>
+          <progress id="maju" max="2" value="1"></progress>
+        </div>
+      </header>
+      <aside>
+        <div class="kartu">
+          <small>Alur pengisian</small>
+          <button type="button" id="nav1"><b>01</b> Biodata</button>
+          <button type="button" id="nav2"><b>02</b> Nilai rapor</button>
+        </div>
+        <div class="panduan">
+          <strong>Panduan pengisian</strong>
+          <p id="panduan"></p>
+        </div>
+        <div class="kartu" id="ringkas" hidden></div>
+      </aside>
+      <form id="form" class="kartu" novalidate>
+        <div id="isi"></div>
+        <p id="pesan" role="alert"></p>
+        <div class="aksi">
+          <button type="button" id="kembali" class="sekunder">
+            ← Kembali ke biodata
+          </button>
+          <button type="submit" id="lanjut"></button>
+        </div>
+      </form>
+    </main>
+    <footer>
+      <strong>Persiapan SNPMB</strong
+      ><span>Alat bantu pengisian, bukan portal resmi SNPMB</span>
+    </footer>
+    <script src="js/config.js"></script>
+    <script src="js/mapel.js"></script>
+    <script src="js/database.js"></script>
+    <script src="js/app.js"></script>
+  </body>
 </html>
