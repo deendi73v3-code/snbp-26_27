@@ -62,9 +62,55 @@ function saring() {
     && (!$("fJurusan").value || s.jurusan === $("fJurusan").value));
   $("jumlah").textContent = tampilan.length + " dari " + semua.length + " siswa";
   $("daftar").replaceChildren(...tampilan.map((s, i) => {
-    const lihat = el("button", { type: "button", textContent: "Lihat", onclick: () => rincian(s) });
-    return el("tr", {}, ...[i + 1, s.nama, s.nisn, s.kelas || "-", s.jurusan].map(v => el("td", { textContent: v })), el("td", {}, lihat));
+    return el("tr", {}, ...[i + 1, s.nama, s.nisn, s.kelas || "-", s.jurusan].map(v => el("td", { textContent: v })), el("td", {}, menuAksi(s)));
   }));
+}
+
+// Menu titik tiga per baris
+function menuAksi(siswa) {
+  const lihat = el("button", { type: "button", textContent: "Lihat nilai", onclick: () => { tutupMenu(); rincian(siswa); } });
+  const hapus = el("button", { type: "button", className: "bahaya", textContent: "Hapus", onclick: () => { tutupMenu(); hapusSiswa(siswa); } });
+  const isi = el("div", { className: "isi-menu" }, lihat, hapus);
+  const ikon = el("summary", { textContent: "⋮", title: "Aksi" });
+  ikon.setAttribute("aria-label", "Aksi untuk " + siswa.nama);
+  const menu = el("details", { className: "menu" }, ikon, isi);
+  menu.ontoggle = () => {
+    if (!menu.open) return;
+    document.querySelectorAll("details.menu[open]").forEach(m => { if (m !== menu) m.open = false; });
+    const r = ikon.getBoundingClientRect();
+    isi.style.left = Math.max(8, r.right - 150) + "px";
+    isi.style.top = (r.bottom + 100 > innerHeight ? r.top - 90 : r.bottom + 4) + "px";
+  };
+  return menu;
+}
+function tutupMenu() { document.querySelectorAll("details.menu[open]").forEach(m => m.open = false); }
+document.addEventListener("click", e => { if (!e.target.closest("details.menu")) tutupMenu(); });
+addEventListener("scroll", tutupMenu, true);
+addEventListener("resize", tutupMenu);
+
+async function hapusSiswa(siswa) {
+  if (!confirm("Hapus data " + siswa.nama + " (NISN " + siswa.nisn + ")?\nData di database ikut terhapus dan tidak bisa dikembalikan.")) return;
+  $("pesan").textContent = "";
+  try {
+    if (CONFIG.SUPABASE_URL && CONFIG.SUPABASE_KEY) {
+      const token = bacaSesi();
+      if (!token) throw new Error("Sesi berakhir, silakan muat ulang lalu masuk lagi.");
+      const res = await fetch(CONFIG.SUPABASE_URL + "/rest/v1/siswa_nilai?id=eq." + encodeURIComponent(siswa.id),
+        { method: "DELETE", headers: { apikey: CONFIG.SUPABASE_KEY, Authorization: "Bearer " + token, Prefer: "return=representation" } });
+      if (!res.ok) throw new Error("Gagal menghapus (kode " + res.status + ").");
+      if (!(await res.json()).length) throw new Error("Tidak ada yang terhapus. Jalankan database/hapus.sql di SQL Editor Supabase.");
+    } else {
+      const sisa = JSON.parse(localStorage.getItem("nilai_demo") || "[]").filter(d => d.nisn !== siswa.nisn);
+      localStorage.setItem("nilai_demo", JSON.stringify(sisa));
+    }
+    semua = semua.filter(d => d !== siswa);
+    isiPilihan("fKelas", "kelas", "Semua kelas");
+    isiPilihan("fJurusan", "jurusan", "Semua jurusan");
+    saring();
+    $("pesan").textContent = "";
+  } catch (err) {
+    $("pesan").textContent = err.message;
+  }
 }
 
 const nilaiDari = (s, i, sem) => s.nilai?.[i]?.semester?.[sem] ?? "";
