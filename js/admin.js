@@ -89,12 +89,20 @@ $("login").onsubmit = async e => {
       headers: { apikey: CONFIG.SUPABASE_KEY, "Content-Type": "application/json" },
       body: JSON.stringify({ email: emailDari($("user").value), password: $("sandi").value })
     });
-    if (!res.ok) throw new Error("Username atau password salah.");
+    if (!res.ok) {
+      const e = await res.json().catch(() => ({}));
+      const alasan = e.error_description || e.msg || e.message || "";
+      if (/invalid login/i.test(alasan)) throw new Error("Username atau password salah.");
+      if (/not confirmed/i.test(alasan)) throw new Error("Akun belum dikonfirmasi. Aktifkan Auto Confirm di Supabase.");
+      throw new Error("Login ditolak Supabase (kode " + res.status + "): " + alasan + " Periksa SUPABASE_KEY di config.js.");
+    }
     const sesi = await res.json();
     simpanSesi(sesi.access_token, sesi.expires_in);
     mulai(await ambilData(sesi.access_token));
   } catch (err) {
-    $("pesan").textContent = err.message;
+    $("pesan").textContent = /fetch|network|load failed/i.test(err.message)
+      ? "Tidak bisa terhubung ke Supabase. Periksa SUPABASE_URL di config.js dan koneksi internet."
+      : err.message;
   }
 };
 
