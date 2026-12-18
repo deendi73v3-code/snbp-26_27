@@ -13,6 +13,17 @@ function emailDari(teks) {
   return t.includes("@") ? t : t + "@sekolah.sch.id";
 }
 
+let catatanKosong = "";
+// Jika daftar kosong, cari tahu apakah akun ini terdaftar sebagai admin
+async function periksaAdmin(token) {
+  const res = await fetch(CONFIG.SUPABASE_URL + "/rest/v1/admin?select=user_id",
+    { headers: { apikey: CONFIG.SUPABASE_KEY, Authorization: "Bearer " + token } });
+  const baris = res.ok ? await res.json() : [];
+  catatanKosong = baris.length
+    ? "Belum ada data siswa yang masuk."
+    : "Akun ini belum terdaftar sebagai admin, jadi data tidak ditampilkan. Jalankan perbaikan di SQL Editor Supabase (lihat panduan).";
+}
+
 async function ambilData(token) {
   const hasil = [];
   for (let awal = 0; ; awal += 1000) {
@@ -21,7 +32,10 @@ async function ambilData(token) {
     if (!res.ok) throw new Error("Gagal mengambil data (kode " + res.status + "). Sudah menjalankan admin.sql?");
     const baris = await res.json();
     hasil.push(...baris);
-    if (baris.length < 1000) return hasil;
+    if (baris.length < 1000) {
+      if (!hasil.length) await periksaAdmin(token);
+      return hasil;
+    }
   }
 }
 
@@ -36,6 +50,7 @@ function mulai(data) {
   isiPilihan("fKelas", "kelas", "Semua kelas");
   isiPilihan("fJurusan", "jurusan", "Semua jurusan");
   $("login").hidden = true;
+  $("pesan").textContent = data.length ? "" : catatanKosong;
   $("panel").hidden = false;
   saring();
 }
