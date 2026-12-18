@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin - Persiapan SNPMB</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<nav><span class="logo">🎓</span><div><strong>Admin SNPMB</strong><small>Data siswa yang masuk</small></div><a class="lencana" href="index.html">Ke form siswa</a></nav>
+<div class="admin">
+  <form id="login" class="kartu" hidden>
+    <h2>Masuk admin</h2>
+    <label>Email<input type="email" id="email" required></label>
+    <label>Password<input type="password" id="sandi" required></label>
+    <button type="submit">Masuk</button>
+  </form>
+  <p id="pesan" role="alert"></p>
+  <section id="panel" class="kartu" hidden>
+    <form id="cari" class="alat">
+      <input type="search" id="nama" placeholder="Cari nama siswa" aria-label="Cari nama siswa">
+      <button type="submit">Cari</button>
+      <select id="fKelas" aria-label="Filter kelas"></select>
+      <select id="fJurusan" aria-label="Filter jurusan"></select>
+      <button type="button" id="ekspor">Export Excel</button>
+    </form>
+    <p id="jumlah"></p>
+    <div class="gulir"><table><thead><tr><th>No</th><th>Nama</th><th>NISN</th><th>Kelas</th><th>Jurusan</th><th>Nilai</th></tr></thead><tbody id="daftar"></tbody></table></div>
+  </section>
+  <dialog id="detail"><h2 id="dNama"></h2><div class="gulir" id="dNilai"></div><form method="dialog"><button>Tutup</button></form></dialog>
+</div>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/mapel.js"></script>
+<script src="js/admin.js"></script>
+</body>
+</html>

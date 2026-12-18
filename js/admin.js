@@ -1,0 +1,98 @@
+const $ = id => document.getElementById(id);
+let semua = [], tampilan = [];
+
+function el(tag, props = {}, ...anak) {
+  const e = Object.assign(document.createElement(tag), props);
+  e.append(...anak);
+  return e;
+}
+
+async function ambilData(token) {
+  const hasil = [];
+  for (let awal = 0; ; awal += 1000) {
+    const res = await fetch(CONFIG.SUPABASE_URL + "/rest/v1/siswa_nilai?select=*&order=id.desc&limit=1000&offset=" + awal,
+      { headers: { apikey: CONFIG.SUPABASE_KEY, Authorization: "Bearer " + token } });
+    if (!res.ok) throw new Error("Gagal mengambil data (kode " + res.status + "). Sudah menjalankan admin.sql?");
+    const baris = await res.json();
+    hasil.push(...baris);
+    if (baris.length < 1000) return hasil;
+  }
+}
+
+function isiPilihan(id, kunci, label) {
+  const unik = [...new Set(semua.map(s => s[kunci]).filter(Boolean))].sort();
+  $(id).replaceChildren(el("option", { value: "", textContent: label }),
+    ...unik.map(v => el("option", { value: v, textContent: v })));
+}
+
+function mulai(data) {
+  semua = data;
+  isiPilihan("fKelas", "kelas", "Semua kelas");
+  isiPilihan("fJurusan", "jurusan", "Semua jurusan");
+  $("login").hidden = true;
+  $("panel").hidden = false;
+  saring();
+}
+
+function saring() {
+  const q = $("nama").value.trim().toLowerCase();
+  tampilan = semua.filter(s => (s.nama || "").toLowerCase().includes(q)
+    && (!$("fKelas").value || s.kelas === $("fKelas").value)
+    && (!$("fJurusan").value || s.jurusan === $("fJurusan").value));
+  $("jumlah").textContent = tampilan.length + " dari " + semua.length + " siswa";
+  $("daftar").replaceChildren(...tampilan.map((s, i) => {
+    const lihat = el("button", { type: "button", textContent: "Lihat", onclick: () => rincian(s) });
+    return el("tr", {}, ...[i + 1, s.nama, s.nisn, s.kelas || "-", s.jurusan].map(v => el("td", { textContent: v })), el("td", {}, lihat));
+  }));
+}
+
+const nilaiDari = (s, i, sem) => s.nilai?.[i]?.semester?.[sem] ?? "";
+
+function rincian(s) {
+  $("dNama").textContent = s.nama;
+  $("dNilai").replaceChildren(el("table", {},
+    el("tr", {}, ...["Mata pelajaran", ...SEMESTER].map(t => el("th", { textContent: t }))),
+    ...MAPEL.map(([mapel], i) => el("tr", {}, el("td", { textContent: mapel }),
+      ...SEMESTER.map(sem => el("td", { textContent: nilaiDari(s, i, sem) }))))));
+  $("detail").showModal();
+}
+
+// Format default. Ubah bagian ini jika format Excel resmi sudah ada.
+function ekspor() {
+  if (!tampilan.length) return $("pesan").textContent = "Tidak ada data untuk diekspor.";
+  if (!window.XLSX) return $("pesan").textContent = "Pustaka Excel gagal dimuat. Periksa internet.";
+  const judul = ["No", "Nama", "NISN", "Kelas", "Jurusan", "Sekolah", "NPSN",
+    ...MAPEL.flatMap(([mapel, aktif]) => aktif.map(sem => mapel + " (" + sem + ")"))];
+  const baris = tampilan.map((s, n) => [n + 1, s.nama, s.nisn, s.kelas || "", s.jurusan, s.sekolah, s.npsn,
+    ...MAPEL.flatMap(([, aktif], i) => aktif.map(sem => nilaiDari(s, i, sem)))]);
+  const buku = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(buku, XLSX.utils.aoa_to_sheet([judul, ...baris]), "Nilai");
+  XLSX.writeFile(buku, "data-nilai-siswa.xlsx");
+}
+
+$("cari").onsubmit = e => { e.preventDefault(); saring(); };
+$("fKelas").onchange = $("fJurusan").onchange = saring;
+$("ekspor").onclick = ekspor;
+
+$("login").onsubmit = async e => {
+  e.preventDefault();
+  $("pesan").textContent = "";
+  try {
+    const res = await fetch(CONFIG.SUPABASE_URL + "/auth/v1/token?grant_type=password", {
+      method: "POST",
+      headers: { apikey: CONFIG.SUPABASE_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ email: $("email").value, password: $("sandi").value })
+    });
+    if (!res.ok) throw new Error("Email atau password salah.");
+    mulai(await ambilData((await res.json()).access_token));
+  } catch (err) {
+    $("pesan").textContent = err.message;
+  }
+};
+
+if (CONFIG.SUPABASE_URL && CONFIG.SUPABASE_KEY) {
+  $("login").hidden = false;
+} else {
+  $("pesan").textContent = "Mode demo: hanya menampilkan data yang diisi di browser ini.";
+  mulai(JSON.parse(localStorage.getItem("nilai_demo") || "[]").reverse());
+}
