@@ -120,3 +120,51 @@ tr.total td{font-weight:700;background:var(--muda)}
 #toast.tampil{transform:translate(-50%,0);opacity:1}
 #toast.salah{background:#c02b22}
 @media(max-width:760px){.batang{grid-template-columns:1fr 40px}.batang i{grid-column:1/-1;grid-row:2}.batang span{grid-column:1}}
+
+/* ===== Layout admin: sidebar + konten ===== */
+.app{display:flex;min-height:100vh}
+.samping{width:250px;flex:none;background:#fff;border-right:1px solid var(--garis);padding:16px;display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100vh}
+.merek{display:flex;gap:10px;align-items:center;margin-bottom:18px}
+.merek small{display:block;color:var(--redup)}
+.label{font-size:.7rem;letter-spacing:.08em;color:var(--redup);margin:4px 4px}
+.app button.mn{display:flex;justify-content:space-between;align-items:center;width:100%;margin:0;text-align:left;padding:12px;background:#fff;color:var(--teks);border:1px solid transparent;border-radius:10px;font-weight:600}
+.app button.mn:hover{background:var(--muda)}
+.app button.mn.aktif{background:var(--terang);color:var(--tua);border-color:#bcd2fb}
+.catatan{margin-top:auto;background:var(--muda);border-radius:12px;padding:12px}
+.catatan p{margin:4px 0 0;font-size:.85rem}
+.utama{flex:1;min-width:0;padding:0 24px 16px;display:flex;flex-direction:column}
+.atas{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--garis);margin:0 -24px 20px;padding-inline:24px;background:#fff}
+.remah{margin:0}
+.remah b{color:var(--teks)}
+.app button{color:#fff}
+.app button.sekunder{background:#fff;color:var(--biru);margin:0}
+.app button.tautan{background:none;border:0;color:var(--biru);padding:4px 0;font-weight:700}
+.app button.bahaya-btn{background:#c02b22;border-color:#c02b22}
+.hero{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px;background:var(--terang);color:var(--teks);border-radius:18px;padding:26px 30px;margin-bottom:18px}
+.hero small{color:var(--teks);letter-spacing:.08em}
+.hero h1{font-size:clamp(1.7rem,4vw,2.4rem);margin:6px 0}
+.hero p{color:var(--teks)}
+.total{background:#fff;border-radius:14px;padding:14px 20px;min-width:190px}
+.total strong{display:block;font-size:2.2rem;line-height:1.1}
+.total p{margin:0;color:var(--redup)}
+.alat{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
+.alat input{flex:1 1 220px}
+.alat select{flex:0 1 190px;width:auto}
+td small.baris2{display:block;color:var(--redup)}
+td.kurang{color:#8a5a00}
+.kaki{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding-top:12px;color:var(--redup)}
+.halaman{display:flex;align-items:center;gap:8px;margin:0}
+.kakiapp{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-top:auto;padding-top:20px;color:var(--redup);font-size:.85rem}
+#login{max-width:380px;margin:40px auto}
+.batang em.penuh{color:#157a34}
+.batang{grid-template-columns:minmax(160px,320px) 1fr 140px}
+#fRank{max-width:380px;margin:10px 0}
+dialog .aksi{display:flex;justify-content:space-between;margin-top:14px}
+@media(max-width:860px){
+  .app{display:block}
+  .samping{position:static;width:auto;height:auto;flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--garis)}
+  .merek{width:100%;margin-bottom:4px}.label,.catatan{display:none}
+  .app button.mn{width:auto;flex:1 1 auto;gap:6px}.app button.mn span{display:none}
+  .utama{padding:0 14px 14px}.atas{margin:0 -14px 16px;padding-inline:14px}
+  .batang{grid-template-columns:1fr 110px}.batang i{grid-column:1/-1;grid-row:2}
+}

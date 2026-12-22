@@ -1,7 +1,7 @@
 const $ = id => document.getElementById(id);
-const UKURAN = 20;
+const UKURAN = 15;
 const LIVE = !!(CONFIG.SUPABASE_URL && CONFIG.SUPABASE_KEY);
-let semua = [], tampilan = [], urut = { k: "dibuat", arah: -1 }, hal = 1, pilih = new Set(), catatanKosong = "";
+let semua = [], tampilan = [], urut = { k: "dibuat", arah: -1 }, hal = 1, catatanKosong = "";
 
 function el(tag, props = {}, ...anak) {
   const e = Object.assign(document.createElement(tag), props);
@@ -52,38 +52,35 @@ async function ambilData(token) {
 const dataDemo = () => JSON.parse(localStorage.getItem("nilai_demo") || "[]").reverse();
 
 /* ---------- Tampilan ---------- */
-function isiPilihan(id, kunci, label) {
-  const lama = $(id).value;
-  const unik = [...new Set(semua.map(s => s[kunci]).filter(Boolean))].sort();
-  $(id).replaceChildren(el("option", { value: "", textContent: label }), ...unik.map(v => el("option", { value: v, textContent: v })));
-  if (unik.includes(lama)) $(id).value = lama;
-}
+const JURUSAN_ADMIN = ["Teknik Mesin", "Teknik Otomotif", "Teknik Pengelasan dan Fabrikasi Logam", "Pengembangan Perangkat Lunak dan Gim",
+  "Teknik Jaringan Komputer dan Telekomunikasi", "Akuntansi dan Keuangan Lembaga", "Desain Komunikasi Visual", "Desain Produksi Busana"];
+const KUOTA_DEFAULT = 40;      // kuota tiap jurusan
+const KUOTA = {};              // contoh khusus: { "Teknik Mesin": 36 }
+const MEDALI = ["🥇", "🥈", "🥉"];
+const samar = n => n && n.length === 10 ? n.slice(0, 3) + "•••••" + n.slice(-2) : n;
+const semAktif = () => $("fSemester").value;
+const nilaiSem = (s, sem) => { const a = MAPEL.map((_, i) => nilaiDari(s, i, sem)).filter(v => v !== "").map(Number); return a.length ? a.reduce((x, y) => x + y) / a.length : null; };
+const rataTampil = s => semAktif() === "semua" ? rata(s) : nilaiSem(s, SEMESTER[Number(semAktif()) - 1]);
+const jmlSem = s => SEMESTER.filter(sem => MAPEL.some((_, i) => nilaiDari(s, i, sem) !== "")).length;
+const daftarJurusan = () => [...new Set([...JURUSAN_ADMIN, ...semua.map(s => s.jurusan).filter(Boolean)])];
 
-function statistik() {
-  const rs = semua.map(rata).filter(r => r != null);
-  const per = {};
-  semua.forEach(s => per[s.jurusan] = (per[s.jurusan] || 0) + 1);
-  const urutan = Object.entries(per).sort((a, b) => b[1] - a[1]);
-  const kartu = [["Total siswa", semua.length], ["Rata-rata nilai", rs.length ? fmt(rs.reduce((a, b) => a + b) / rs.length) : "-"],
-    ["Masuk hari ini", semua.filter(hariIni).length], ["Jurusan terbanyak", urutan[0] ? urutan[0][0] : "-"]];
-  $("stat").replaceChildren(...kartu.map(([l, v]) => el("div", { className: "kartu angka" }, el("small", { textContent: l }), el("strong", { textContent: v }))));
-  const maks = urutan[0] ? urutan[0][1] : 1;
-  $("grafik").replaceChildren(...(urutan.length ? urutan.map(([j, n]) => el("div", { className: "batang" },
-    el("span", { textContent: j }), el("i", {}, el("b", { style: "width:" + (n / maks * 100) + "%" })), el("em", { textContent: n })))
-    : [el("p", { textContent: "Belum ada data." })]));
+function isiPilihan(id, daftar, label) {
+  const lama = $(id).value;
+  $(id).replaceChildren(...(label ? [el("option", { value: "", textContent: label })] : []), ...daftar.map(v => el("option", { value: v, textContent: v })));
+  if (daftar.includes(lama)) $(id).value = lama;
 }
 
 function saring() {
   const q = $("nama").value.trim().toLowerCase();
   tampilan = semua.filter(s => ((s.nama || "").toLowerCase().includes(q) || (s.nisn || "").includes(q))
-    && (!$("fKelas").value || s.kelas === $("fKelas").value)
-    && (!$("fJurusan").value || s.jurusan === $("fJurusan").value));
+    && (!$("fJurusan").value || s.jurusan === $("fJurusan").value)
+    && (!$("fStatus").value || ($("fStatus").value === "lengkap") === (jmlSem(s) === SEMESTER.length)));
   hal = 1; render();
 }
 
 function urutkan() {
   const { k, arah } = urut;
-  const nilai = s => k === "rata" ? (rata(s) ?? -1) : (s[k] ?? "");
+  const nilai = s => k === "rata" ? (rataTampil(s) ?? -1) : k === "sem" ? jmlSem(s) : (s[k] ?? "");
   tampilan.sort((a, b) => {
     const x = nilai(a), y = nilai(b);
     return (typeof x === "number" ? x - y : String(x).localeCompare(String(y), "id", { numeric: true })) * arah;
@@ -94,64 +91,64 @@ function render() {
   urutkan();
   const total = Math.max(1, Math.ceil(tampilan.length / UKURAN));
   hal = Math.min(hal, total);
-  const awal = (hal - 1) * UKURAN, baris = tampilan.slice(awal, awal + UKURAN);
-  $("jumlah").textContent = tampilan.length + " dari " + semua.length + " siswa";
-  $("infoHal").textContent = "Halaman " + hal + " dari " + total;
+  const baris = tampilan.slice((hal - 1) * UKURAN, hal * UKURAN);
+  $("jumlah").textContent = "Menampilkan " + tampilan.length + " pengajuan";
+  $("infoHal").textContent = hal + " / " + total;
   $("prev").disabled = hal <= 1; $("next").disabled = hal >= total;
   document.querySelectorAll("th[data-k]").forEach(th => th.setAttribute("aria-sort", th.dataset.k === urut.k ? (urut.arah > 0 ? "ascending" : "descending") : "none"));
-  $("daftar").replaceChildren(...baris.map((s, i) => {
-    const cek = el("input", { type: "checkbox", checked: pilih.has(idDari(s)) });
-    cek.setAttribute("aria-label", "Pilih " + s.nama);
-    cek.onchange = () => { cek.checked ? pilih.add(idDari(s)) : pilih.delete(idDari(s)); status(); };
-    const r = rata(s);
-    const nama = el("td", {}, s.nama, ...(hariIni(s) ? [el("span", { className: "baru", textContent: "Baru" })] : []));
-    const lencana = el("span", { className: "nilai " + (r == null ? "" : r >= 85 ? "tinggi" : r >= 75 ? "sedang" : "rendah"), textContent: fmt(r) });
-    return el("tr", {}, el("td", {}, cek), el("td", { textContent: awal + i + 1 }), nama, el("td", { textContent: s.nisn }),
-      el("td", { textContent: s.kelas || "-" }), el("td", { textContent: s.jurusan }), el("td", {}, lencana), el("td", {}, menuAksi(s)));
+  $("daftar").replaceChildren(...baris.map(s => {
+    const lihat = el("button", { type: "button", className: "tautan", textContent: "Lihat detail ›", onclick: () => rincian(s) });
+    lihat.setAttribute("aria-label", "Lihat detail " + s.nama);
+    const n = jmlSem(s);
+    return el("tr", {}, el("td", {}, el("strong", { textContent: s.nama }), ...(hariIni(s) ? [el("span", { className: "baru", textContent: "Baru" })] : [])),
+      el("td", { textContent: samar(s.nisn) }),
+      el("td", {}, el("strong", { textContent: s.sekolah || "-" }), el("small", { className: "baris2", textContent: s.jurusan })),
+      el("td", { className: n < SEMESTER.length ? "kurang" : "", textContent: n + "/" + SEMESTER.length + " semester" }),
+      el("td", {}, el("strong", { textContent: fmt(rataTampil(s)) })), el("td", {}, lihat));
   }));
-  status();
 }
 
-function status() {
-  $("hapusPilih").hidden = !pilih.size;
-  $("hapusPilih").textContent = "🗑 Hapus " + pilih.size + " terpilih";
-  const ada = [...$("daftar").querySelectorAll('input[type="checkbox"]')];
-  $("semua").checked = ada.length > 0 && ada.every(c => c.checked);
+function tampilKuota() {
+  $("kuota").replaceChildren(...daftarJurusan().map(j => {
+    const n = semua.filter(s => s.jurusan === j).length, k = KUOTA[j] ?? KUOTA_DEFAULT;
+    return el("div", { className: "batang" }, el("span", { textContent: j }),
+      el("i", {}, el("b", { style: "width:" + Math.min(100, n / k * 100) + "%" })),
+      el("em", { className: n >= k ? "penuh" : "", textContent: n + " / " + k + (n >= k ? " ✓ Terpenuhi" : "") }));
+  }));
+}
+
+function tampilRanking() {
+  const urutan = semua.filter(s => s.jurusan === $("fRank").value).map(s => [s, rata(s)]).sort((a, b) => (b[1] ?? -1) - (a[1] ?? -1));
+  $("rank").replaceChildren(...(urutan.length ? urutan.map(([s, r], i) => el("tr", {}, el("td", { textContent: MEDALI[i] || i + 1 }),
+    el("td", {}, el("strong", { textContent: s.nama })), el("td", { textContent: s.kelas || "-" }),
+    el("td", { textContent: jmlSem(s) + "/" + SEMESTER.length + " semester" }), el("td", {}, el("strong", { textContent: fmt(r) }))))
+    : [el("tr", {}, el("td", { colSpan: 5, textContent: "Belum ada siswa di jurusan ini." }))]));
+}
+
+const NAMA_V = { vData: "Dashboard", vKuota: "Kuota Terpenuhi", vRanking: "Ranking Siswa" };
+function lihatTampilan(v) {
+  ["vData", "vKuota", "vRanking"].forEach(id => $(id).hidden = id !== v);
+  document.querySelectorAll(".mn").forEach(b => b.classList.toggle("aktif", b.dataset.v === v));
+  $("remah").textContent = NAMA_V[v];
+  if (v === "vKuota") tampilKuota();
+  if (v === "vRanking") tampilRanking();
 }
 
 function mulai(data) {
-  semua = data; pilih.clear();
-  isiPilihan("fKelas", "kelas", "Semua kelas"); isiPilihan("fJurusan", "jurusan", "Semua jurusan");
-  $("login").hidden = true; $("panel").hidden = false;
+  semua = data;
+  isiPilihan("fJurusan", daftarJurusan(), "Semua jurusan");
+  isiPilihan("fRank", daftarJurusan());
+  $("login").hidden = true; $("panel").hidden = false; $("samping").hidden = false; $("keluar").hidden = !LIVE;
   $("pesan").textContent = data.length ? "" : catatanKosong;
   $("diperbarui").textContent = "Diperbarui " + new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
-  statistik(); saring();
+  $("total").textContent = data.length;
+  saring();
+  lihatTampilan(!$("vKuota").hidden ? "vKuota" : !$("vRanking").hidden ? "vRanking" : "vData");
 }
 
 /* ---------- Aksi ---------- */
-function menuAksi(siswa) {
-  const lihat = el("button", { type: "button", textContent: "Lihat nilai", onclick: () => { tutupMenu(); rincian(siswa); } });
-  const hapus = el("button", { type: "button", className: "bahaya", textContent: "Hapus", onclick: () => { tutupMenu(); hapusData([siswa]); } });
-  const isi = el("div", { className: "isi-menu" }, lihat, hapus);
-  const ikon = el("summary", { textContent: "⋮", title: "Aksi" });
-  ikon.setAttribute("aria-label", "Aksi untuk " + siswa.nama);
-  const menu = el("details", { className: "menu" }, ikon, isi);
-  menu.ontoggle = () => {
-    if (!menu.open) return;
-    document.querySelectorAll("details.menu[open]").forEach(m => { if (m !== menu) m.open = false; });
-    const r = ikon.getBoundingClientRect();
-    isi.style.left = Math.max(8, r.right - 150) + "px";
-    isi.style.top = (r.bottom + 100 > innerHeight ? r.top - 90 : r.bottom + 4) + "px";
-  };
-  return menu;
-}
-function tutupMenu() { document.querySelectorAll("details.menu[open]").forEach(m => m.open = false); }
-document.addEventListener("click", e => { if (!e.target.closest("details.menu")) tutupMenu(); });
-addEventListener("scroll", tutupMenu, true);
-addEventListener("resize", tutupMenu);
-
 async function hapusData(daftar) {
-  const teks = daftar.length === 1 ? daftar[0].nama + " (NISN " + daftar[0].nisn + ")" : daftar.length + " data siswa";
+  const teks = daftar[0].nama + " (NISN " + daftar[0].nisn + ")";
   if (!confirm("Hapus " + teks + "?\nData di database ikut terhapus dan tidak bisa dikembalikan.")) return;
   try {
     if (LIVE) {
@@ -161,29 +158,26 @@ async function hapusData(daftar) {
       const res = await fetch(CONFIG.SUPABASE_URL + "/rest/v1/siswa_nilai?id=in.(" + ids.join(",") + ")",
         { method: "DELETE", headers: { apikey: CONFIG.SUPABASE_KEY, Authorization: "Bearer " + token, Prefer: "return=representation" } });
       if (!res.ok) throw new Error("Gagal menghapus (kode " + res.status + "). Jalankan database/hapus.sql.");
-      if ((await res.json()).length !== ids.length) throw new Error("Sebagian data tidak terhapus. Jalankan database/hapus.sql.");
+      if ((await res.json()).length !== ids.length) throw new Error("Tidak ada yang terhapus. Jalankan database/hapus.sql.");
     } else {
       const nisn = new Set(daftar.map(s => s.nisn));
       localStorage.setItem("nilai_demo", JSON.stringify(JSON.parse(localStorage.getItem("nilai_demo") || "[]").filter(d => !nisn.has(d.nisn))));
     }
-    const hapus = new Set(daftar);
-    semua = semua.filter(s => !hapus.has(s)); pilih.clear();
-    isiPilihan("fKelas", "kelas", "Semua kelas"); isiPilihan("fJurusan", "jurusan", "Semua jurusan");
-    statistik(); saring(); toast(daftar.length + " data terhapus");
+    $("detail").close();
+    mulai(semua.filter(s => !daftar.includes(s)));
+    toast("Data terhapus");
   } catch (err) { toast(err.message, true); }
 }
 
 function rincian(s) {
   $("dNama").textContent = s.nama;
   $("dInfo").textContent = [s.nisn, s.no_hp, s.kelas, s.jurusan, s.sekolah].filter(Boolean).join(" • ") + "  |  Rata-rata " + fmt(rata(s));
-  const rataSem = SEMESTER.map(sem => {
-    const a = MAPEL.map(([, ], i) => Number(nilaiDari(s, i, sem))).filter((v, i) => nilaiDari(s, i, sem) !== "");
-    return a.length ? (a.reduce((x, y) => x + y) / a.length).toFixed(2) : "-";
-  });
+  const rataSem = SEMESTER.map(sem => { const r = nilaiSem(s, sem); return r == null ? "-" : r.toFixed(2); });
   $("dNilai").replaceChildren(el("table", {},
     el("tr", {}, ...["Mata pelajaran", ...SEMESTER].map(t => el("th", { textContent: t }))),
     ...MAPEL.map(([mapel], i) => el("tr", {}, el("td", { textContent: mapel }), ...SEMESTER.map(sem => el("td", { textContent: nilaiDari(s, i, sem) })))),
     el("tr", { className: "total" }, el("td", { textContent: "Rata-rata semester" }), ...rataSem.map(v => el("td", { textContent: v })))));
+  $("dHapus").onclick = () => hapusData([s]);
   $("detail").showModal();
 }
 
@@ -207,10 +201,10 @@ function buatSheet(sumber, sem) {
 }
 
 function ekspor() {
-  const sumber = pilih.size ? semua.filter(s => pilih.has(idDari(s))) : tampilan;
+  const sumber = tampilan;
   if (!sumber.length) return toast("Tidak ada data untuk diekspor.", true);
   if (!window.XLSX) return toast("Pustaka Excel gagal dimuat. Periksa internet.", true);
-  const pilihan = $("semesterEkspor").value;
+  const pilihan = semAktif();
   const daftar = pilihan === "semua" ? SEMESTER : [SEMESTER[Number(pilihan) - 1]];
   const buku = XLSX.utils.book_new();
   daftar.forEach(sem => XLSX.utils.book_append_sheet(buku, buatSheet(sumber, sem), "Semester " + (SEMESTER.indexOf(sem) + 1)));
@@ -220,15 +214,13 @@ function ekspor() {
 
 /* ---------- Pemasangan ---------- */
 $("cari").onsubmit = e => { e.preventDefault(); saring(); };
-$("nama").oninput = $("fKelas").onchange = $("fJurusan").onchange = saring;
+$("nama").oninput = $("fJurusan").onchange = $("fStatus").onchange = saring;
+$("fSemester").onchange = render;
+$("fRank").onchange = tampilRanking;
 $("ekspor").onclick = ekspor;
-$("hapusPilih").onclick = () => hapusData(semua.filter(s => pilih.has(idDari(s))));
 $("prev").onclick = () => { hal--; render(); };
 $("next").onclick = () => { hal++; render(); };
-$("semua").onchange = e => {
-  tampilan.slice((hal - 1) * UKURAN, hal * UKURAN).forEach(s => e.target.checked ? pilih.add(idDari(s)) : pilih.delete(idDari(s)));
-  render();
-};
+document.querySelectorAll(".mn").forEach(b => b.onclick = () => lihatTampilan(b.dataset.v));
 document.querySelectorAll("th[data-k]").forEach(th => th.onclick = () => {
   urut = { k: th.dataset.k, arah: urut.k === th.dataset.k ? -urut.arah : 1 }; render();
 });
@@ -278,7 +270,6 @@ $("login").onsubmit = async e => {
 (async () => {
   if (!LIVE) {
     $("pesan").textContent = "Mode demo: hanya menampilkan data yang diisi di browser ini.";
-    $("keluar").hidden = true;
     return mulai(dataDemo());
   }
   const token = bacaSesi();

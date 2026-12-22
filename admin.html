@@ -3,46 +3,66 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Admin - Persiapan SNPMB</title>
+<title>Dashboard Admin - Persiapan SNPMB</title>
 <link rel="icon" href="img/favicon.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<nav><img class="logo" src="img/logo.png" alt="Logo SMK Negeri 1 Kota Bekasi" width="44" height="44"><div><strong>Admin SNPMB</strong><small>Data siswa yang masuk</small></div><a class="lencana" href="index.html">Ke form siswa</a></nav>
-<div class="admin">
-  <form id="login" class="kartu" hidden>
-    <h2>Masuk admin</h2>
-    <label>Username<input type="text" id="user" autocomplete="username" required></label>
-    <label>Password<input type="password" id="sandi" autocomplete="current-password" required></label>
-    <button type="submit">Masuk</button>
-  </form>
-  <p id="pesan" role="alert"></p>
-  <div id="panel" hidden>
-    <div class="bar"><div><h1>Dashboard</h1><p id="diperbarui"></p></div>
-      <div><button type="button" id="muat" class="sekunder">⟳ Muat ulang</button> <button type="button" id="keluar" class="sekunder">Keluar</button></div></div>
-    <section id="stat" class="stat"></section>
-    <section class="kartu"><h2 class="judul">Siswa per jurusan</h2><div id="grafik"></div></section>
-    <section class="kartu">
-      <form id="cari" class="alat">
-        <input type="search" id="nama" placeholder="Cari nama atau NISN  (tekan /)" aria-label="Cari nama atau NISN">
-        <button type="submit">Cari</button>
-        <select id="fKelas" aria-label="Filter kelas"></select>
-        <select id="fJurusan" aria-label="Filter jurusan"></select>
-        <select id="semesterEkspor" aria-label="Semester yang diekspor"><option value="1">Semester 1 (Kelas 10)</option><option value="2">Semester 2 (Kelas 10)</option><option value="3">Semester 3 (Kelas 11)</option><option value="4">Semester 4 (Kelas 11)</option><option value="5">Semester 5 (Kelas 12)</option><option value="semua">Semua semester (5 sheet)</option></select>
-        <button type="button" id="ekspor">⬇ Export Excel</button>
-      </form>
-      <div class="info"><span id="jumlah"></span><button type="button" id="hapusPilih" class="bahaya-btn" hidden></button></div>
-      <div class="gulir"><table><thead><tr>
-        <th><input type="checkbox" id="semua" aria-label="Pilih semua di halaman ini"></th><th>No</th>
-        <th data-k="nama">Nama</th><th data-k="nisn">NISN</th><th data-k="kelas">Kelas</th><th data-k="jurusan">Jurusan</th><th data-k="rata">Rata-rata</th><th>Aksi</th>
-      </tr></thead><tbody id="daftar"></tbody></table></div>
-      <div class="halaman"><button type="button" id="prev" class="sekunder">← Sebelumnya</button><span id="infoHal"></span><button type="button" id="next" class="sekunder">Berikutnya →</button></div>
-    </section>
+<div class="app">
+  <aside class="samping" id="samping" hidden>
+    <div class="merek"><img class="logo" src="img/logo.png" alt="Logo SMK Negeri 1 Kota Bekasi" width="40" height="40"><div><strong>Persiapan SNPMB</strong><small>Ruang admin</small></div></div>
+    <small class="label">PENGELOLAAN</small>
+    <button type="button" class="mn aktif" data-v="vData">▦ Data Siswa<span>›</span></button>
+    <button type="button" class="mn" data-v="vKuota">◔ Kuota Terpenuhi Setiap Jurusan<span>›</span></button>
+    <button type="button" class="mn" data-v="vRanking">☰ Ranking Siswa Per Jurusan<span>›</span></button>
+    <div class="catatan"><b>ⓘ Mode persiapan</b><p>Data di sini tidak dikirim ke portal resmi SNPMB.</p></div>
+  </aside>
+  <div class="utama">
+    <div class="atas"><p class="remah">Ruang admin › <b id="remah">Dashboard</b></p>
+      <div><a class="lencana" href="index.html">Form siswa</a> <button type="button" id="keluar" class="sekunder" hidden>Keluar</button></div></div>
+    <form id="login" class="kartu" hidden>
+      <h2>Masuk admin</h2>
+      <label>Username<input type="text" id="user" autocomplete="username" required></label>
+      <label>Password<input type="password" id="sandi" autocomplete="current-password" required></label>
+      <button type="submit">Masuk</button>
+    </form>
+    <p id="pesan" role="alert"></p>
+    <div id="panel" hidden>
+      <header class="hero">
+        <div><small>RUANG KERJA ADMIN</small><h1>Dashboard admin SNPMB</h1><p>Tinjau biodata siswa dan kelengkapan nilai rapor sebelum verifikasi.</p>
+          <button type="button" id="muat" class="sekunder">⟳ Muat ulang</button> <span id="diperbarui"></span></div>
+        <div class="total"><small>👥 Total Masuk</small><strong id="total">0</strong><p>Biodata dan nilai rapor</p></div>
+      </header>
+
+      <section id="vData" class="kartu">
+        <h2 class="judul">Daftar Siswa</h2><p>Buka detail pengajuan untuk memeriksa biodata dan nilai per semester.</p>
+        <form id="cari" class="alat">
+          <input type="search" id="nama" placeholder="Cari nama atau NISN  (tekan /)" aria-label="Cari nama atau NISN">
+          <select id="fStatus" aria-label="Filter status"><option value="">Semua status</option><option value="lengkap">Nilai lengkap</option><option value="belum">Belum lengkap</option></select>
+          <select id="fJurusan" aria-label="Filter jurusan"></select>
+          <select id="fSemester" aria-label="Semester"><option value="1">Semester 1 ( Kelas 10 )</option><option value="2">Semester 2 ( Kelas 10 )</option><option value="3">Semester 3 ( Kelas 11 )</option><option value="4">Semester 4 ( Kelas 11 )</option><option value="5">Semester 5 ( Kelas 12 )</option><option value="semua">Semua semester (5 sheet)</option></select>
+          <button type="button" id="ekspor" class="sekunder">Export Excel</button>
+          <button type="submit" hidden>Cari</button>
+        </form>
+        <div class="gulir"><table><thead><tr>
+          <th data-k="nama">Nama siswa</th><th data-k="nisn">NISN</th><th data-k="jurusan">Sekolah / jurusan</th><th data-k="sem">Nilai rapor</th><th data-k="rata">Rata - Rata</th><th>Aksi</th>
+        </tr></thead><tbody id="daftar"></tbody></table></div>
+        <div class="kaki"><span id="jumlah"></span><span class="halaman"><button type="button" id="prev" class="sekunder">←</button><span id="infoHal"></span><button type="button" id="next" class="sekunder">→</button></span><span>NISN disamarkan untuk menjaga privasi</span></div>
+      </section>
+
+      <section id="vKuota" class="kartu" hidden><h2 class="judul">Kuota Terpenuhi Setiap Jurusan</h2><p>Jumlah siswa yang sudah masuk dibandingkan kuota tiap jurusan.</p><div id="kuota"></div></section>
+
+      <section id="vRanking" class="kartu" hidden><h2 class="judul">Ranking Siswa Per Jurusan</h2><p>Diurutkan berdasarkan rata-rata seluruh nilai rapor.</p>
+        <select id="fRank" aria-label="Pilih jurusan"></select>
+        <div class="gulir"><table><thead><tr><th>Peringkat</th><th>Nama siswa</th><th>Kelas</th><th>Nilai rapor</th><th>Rata - Rata</th></tr></thead><tbody id="rank"></tbody></table></div></section>
+    </div>
+    <footer class="kakiapp"><span>Persiapan SNPMB / Ruang admin</span><span>Alat bantu pengisian • Bukan portal resmi SNPMB</span></footer>
   </div>
-  <dialog id="detail"><h2 id="dNama"></h2><p id="dInfo"></p><div class="gulir" id="dNilai"></div><form method="dialog"><button>Tutup</button></form></dialog>
-  <div id="toast" role="status"></div>
 </div>
+<dialog id="detail"><h2 id="dNama"></h2><p id="dInfo"></p><div class="gulir" id="dNilai"></div>
+  <form method="dialog" class="aksi"><button type="button" id="dHapus" class="bahaya-btn">🗑 Hapus data</button><button>Tutup</button></form></dialog>
+<div id="toast" role="status"></div>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <script src="js/config.js"></script>
 <script src="js/mapel.js"></script>
