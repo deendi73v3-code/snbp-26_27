@@ -73,8 +73,7 @@ function isiPilihan(id, daftar, label) {
 function saring() {
   const q = $("nama").value.trim().toLowerCase();
   tampilan = semua.filter(s => ((s.nama || "").toLowerCase().includes(q) || (s.nisn || "").includes(q))
-    && (!$("fJurusan").value || s.jurusan === $("fJurusan").value)
-    && (!$("fStatus").value || ($("fStatus").value === "lengkap") === (jmlSem(s) === SEMESTER.length)));
+    && (!$("fJurusan").value || s.jurusan === $("fJurusan").value));
   hal = 1; render();
 }
 
@@ -101,7 +100,7 @@ function render() {
     lihat.setAttribute("aria-label", "Lihat detail " + s.nama);
     const n = jmlSem(s);
     return el("tr", {}, el("td", {}, el("strong", { textContent: s.nama }), ...(hariIni(s) ? [el("span", { className: "baru", textContent: "Baru" })] : [])),
-      el("td", { textContent: samar(s.nisn) }),
+      el("td", { textContent: s.nisn }),
       el("td", {}, el("strong", { textContent: s.sekolah || "-" }), el("small", { className: "baris2", textContent: s.jurusan })),
       el("td", { className: n < SEMESTER.length ? "kurang" : "", textContent: n + "/" + SEMESTER.length + " semester" }),
       el("td", {}, el("strong", { textContent: fmt(rataTampil(s)) })), el("td", {}, lihat));
@@ -214,7 +213,7 @@ function ekspor() {
 
 /* ---------- Pemasangan ---------- */
 $("cari").onsubmit = e => { e.preventDefault(); saring(); };
-$("nama").oninput = $("fJurusan").onchange = $("fStatus").onchange = saring;
+$("nama").oninput = $("fJurusan").onchange = saring;
 $("fSemester").onchange = render;
 $("fRank").onchange = tampilRanking;
 $("ekspor").onclick = ekspor;

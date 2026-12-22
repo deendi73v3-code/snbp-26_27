@@ -39,7 +39,6 @@
         <h2 class="judul">Daftar Siswa</h2><p>Buka detail pengajuan untuk memeriksa biodata dan nilai per semester.</p>
         <form id="cari" class="alat">
           <input type="search" id="nama" placeholder="Cari nama atau NISN  (tekan /)" aria-label="Cari nama atau NISN">
-          <select id="fStatus" aria-label="Filter status"><option value="">Semua status</option><option value="lengkap">Nilai lengkap</option><option value="belum">Belum lengkap</option></select>
           <select id="fJurusan" aria-label="Filter jurusan"></select>
           <select id="fSemester" aria-label="Semester"><option value="1">Semester 1 ( Kelas 10 )</option><option value="2">Semester 2 ( Kelas 10 )</option><option value="3">Semester 3 ( Kelas 11 )</option><option value="4">Semester 4 ( Kelas 11 )</option><option value="5">Semester 5 ( Kelas 12 )</option><option value="semua">Semua semester (5 sheet)</option></select>
           <button type="button" id="ekspor" class="sekunder">Export Excel</button>
@@ -48,7 +47,7 @@
         <div class="gulir"><table><thead><tr>
           <th data-k="nama">Nama siswa</th><th data-k="nisn">NISN</th><th data-k="jurusan">Sekolah / jurusan</th><th data-k="sem">Nilai rapor</th><th data-k="rata">Rata - Rata</th><th>Aksi</th>
         </tr></thead><tbody id="daftar"></tbody></table></div>
-        <div class="kaki"><span id="jumlah"></span><span class="halaman"><button type="button" id="prev" class="sekunder">←</button><span id="infoHal"></span><button type="button" id="next" class="sekunder">→</button></span><span>NISN disamarkan untuk menjaga privasi</span></div>
+        <div class="kaki"><span id="jumlah"></span><span class="halaman"><button type="button" id="prev" class="sekunder">←</button><span id="infoHal"></span><button type="button" id="next" class="sekunder">→</button></span></div>
       </section>
 
       <section id="vKuota" class="kartu" hidden><h2 class="judul">Kuota Terpenuhi Setiap Jurusan</h2><p>Jumlah siswa yang sudah masuk dibandingkan kuota tiap jurusan.</p><div id="kuota"></div></section>
