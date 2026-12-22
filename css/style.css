@@ -170,3 +170,15 @@ dialog .aksi{display:flex;justify-content:space-between;margin-top:14px}
 }
 
 #fRank{flex:0 1 380px;max-width:380px;margin:0}
+
+/* ===== Input nilai di HP: satu kartu per mata pelajaran ===== */
+.progres{position:sticky;top:0;z-index:2;margin:0 0 8px;padding:8px 0;background:#fff;font-weight:600;color:var(--tua)}
+@media(max-width:700px){
+  .tabel-nilai,.tabel-nilai tbody{display:block;min-width:0;border:0}
+  .tabel-nilai thead,.tabel-nilai td.no,.tabel-nilai td.off{display:none}
+  .tabel-nilai tr{display:grid;grid-template-columns:1fr 1fr;gap:10px;border:1px solid var(--garis);border-radius:12px;padding:12px;margin-bottom:12px;background:#fff}
+  .tabel-nilai td{display:block;border:0;padding:0;min-width:0;position:static!important;box-shadow:none!important;background:none!important}
+  .tabel-nilai td.mapel{grid-column:1/-1;font-weight:700}
+  .tabel-nilai td[data-label]::before{content:attr(data-label);display:block;font-size:.78rem;color:var(--redup);margin-bottom:3px}
+  .tabel-nilai td input{min-height:48px;font-size:1.15rem;text-align:center}
+}

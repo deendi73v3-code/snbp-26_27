@@ -35,16 +35,27 @@ function tabel() {
   const kepala = el("thead");
   kepala.innerHTML = '<tr><th rowspan="2">No</th><th rowspan="2">Mata pelajaran</th><th colspan="2">Kelas 10</th><th colspan="2">Kelas 11</th><th>Kelas 12</th></tr><tr><th>Sem. 1</th><th>Sem. 2</th><th>Sem. 1</th><th>Sem. 2</th><th>Sem. 1</th></tr>';
   const badan = el("tbody", {}, ...MAPEL.map(([nama, aktif], i) =>
-    el("tr", {}, el("td", { textContent: String(i + 1).padStart(2, "0") }), el("td", { textContent: nama }),
+    el("tr", {}, el("td", { className: "no", textContent: String(i + 1).padStart(2, "0") }), el("td", { className: "mapel", textContent: nama }),
       ...SEMESTER.map(s => {
-        if (!aktif.includes(s)) return el("td", {}, el("span", { className: "kosong", textContent: "—" }));
+        if (!aktif.includes(s)) return el("td", { className: "off" }, el("span", { className: "kosong", textContent: "—" }));
         const kunci = i + "_" + s;
-        const input = el("input", { type: "number", min: 0, max: 100, step: "0.01", required: true, value: data.nilai[kunci] ?? "" });
+        const input = el("input", { type: "number", min: 0, max: 100, step: "0.01", required: true, value: data.nilai[kunci] ?? "", placeholder: "0-100" });
+        input.inputMode = "decimal"; input.enterKeyHint = "next"; input.onfocus = () => input.select();
         input.setAttribute("aria-label", nama + " semester " + s);
         input.oninput = () => data.nilai[kunci] = input.value;
-        return el("td", {}, input);
+        const [kls, sm] = s.split("-");
+        return (() => { const td = el("td", {}, input); td.dataset.label = "Kelas " + kls + " • Sem " + sm; return td; })();
       }))));
-  return el("div", { className: "gulir" }, el("table", {}, kepala, badan));
+  const tabelNilai = el("table", { className: "tabel-nilai" }, kepala, badan);
+  const info = el("p", { className: "progres" });
+  const hitung = () => {
+    const semuaInput = [...tabelNilai.querySelectorAll("input")];
+    info.textContent = "Terisi " + semuaInput.filter(i => i.value !== "").length + " dari " + semuaInput.length + " kolom";
+  };
+  const gulir = el("div", { className: "gulir" }, tabelNilai);
+  gulir.addEventListener("input", hitung);
+  hitung();
+  return el("div", {}, info, gulir);
 }
 
 function tampil() {
