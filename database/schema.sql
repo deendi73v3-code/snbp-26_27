@@ -2,7 +2,7 @@ create table siswa_nilai (
   id bigint generated always as identity primary key,
   dibuat timestamptz not null default now(),
   sekolah text not null,
-  npsn text not null check (npsn ~ '^[0-9]{8}$'),
+  no_hp text not null check (no_hp ~ '^08[0-9]{8,12}$'),
   kelas text not null,
   jurusan text not null,
   nama text not null,

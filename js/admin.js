@@ -175,7 +175,7 @@ async function hapusData(daftar) {
 
 function rincian(s) {
   $("dNama").textContent = s.nama;
-  $("dInfo").textContent = [s.nisn, s.kelas, s.jurusan, s.sekolah].filter(Boolean).join(" • ") + "  |  Rata-rata " + fmt(rata(s));
+  $("dInfo").textContent = [s.nisn, s.no_hp, s.kelas, s.jurusan, s.sekolah].filter(Boolean).join(" • ") + "  |  Rata-rata " + fmt(rata(s));
   const rataSem = SEMESTER.map(sem => {
     const a = MAPEL.map(([, ], i) => Number(nilaiDari(s, i, sem))).filter((v, i) => nilaiDari(s, i, sem) !== "");
     return a.length ? (a.reduce((x, y) => x + y) / a.length).toFixed(2) : "-";
@@ -192,9 +192,9 @@ function ekspor() {
   const sumber = pilih.size ? semua.filter(s => pilih.has(idDari(s))) : tampilan;
   if (!sumber.length) return toast("Tidak ada data untuk diekspor.", true);
   if (!window.XLSX) return toast("Pustaka Excel gagal dimuat. Periksa internet.", true);
-  const judul = ["No", "Nama", "NISN", "Kelas", "Jurusan", "Sekolah", "NPSN", "Rata-rata",
+  const judul = ["No", "Nama", "NISN", "Kelas", "Jurusan", "Sekolah", "No. HP", "Rata-rata",
     ...MAPEL.flatMap(([mapel, aktif]) => aktif.map(sem => mapel + " (" + sem + ")"))];
-  const baris = sumber.map((s, n) => [n + 1, s.nama, s.nisn, s.kelas || "", s.jurusan, s.sekolah, s.npsn, rata(s) == null ? "" : Number(rata(s).toFixed(2)),
+  const baris = sumber.map((s, n) => [n + 1, s.nama, s.nisn, s.kelas || "", s.jurusan, s.sekolah, s.no_hp || "", rata(s) == null ? "" : Number(rata(s).toFixed(2)),
     ...MAPEL.flatMap(([, aktif], i) => aktif.map(sem => nilaiDari(s, i, sem)))]);
   const buku = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(buku, XLSX.utils.aoa_to_sheet([judul, ...baris]), "Nilai");

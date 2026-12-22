@@ -2,10 +2,10 @@ const JURUSAN = ["Teknik Mesin", "Teknik Otomotif", "Teknik Pengelasan dan Fabri
   "Pengembangan Perangkat Lunak dan Gim", "Teknik Jaringan Komputer dan Telekomunikasi",
   "Akuntansi dan Keuangan Lembaga", "Desain Komunikasi Visual", "Desain Produksi Busana"];
 const CONTOH = { nama: "Contoh: Budi Santoso", nisn: "Contoh: 0012345678", sekolah: "Contoh: SMKN 1 Kota Bekasi",
-  npsn: "Contoh: 12345678", kelas: "Contoh: X-XI-XII AK A" };
+  no_hp: "Contoh: 081234567890", kelas: "Contoh: X-XI-XII AK A" };
 const GRUP = [
-  ["Data siswa", [["nama", "Nama siswa"], ["nisn", "NISN", "\\d{10}"]]],
-  ["Data sekolah", [["sekolah", "Nama sekolah"], ["npsn", "NPSN", "\\d{8}"], ["kelas", "Kelas"], ["jurusan", "Jurusan"]]]
+  ["Data siswa", [["nama", "Nama siswa"], ["nisn", "NISN", "\\d{10}"], ["no_hp", "Nomor HP", "08\\d{8,12}", "Nomor HP diawali 08, total 10 sampai 14 angka"]]],
+  ["Data sekolah", [["sekolah", "Nama sekolah"], ["kelas", "Kelas"], ["jurusan", "Jurusan"]]]
 ];
 const data = { biodata: {}, nilai: {} };
 let sesi = 1, selesai = false;
@@ -19,13 +19,13 @@ function el(tag, props = {}, ...anak) {
 
 function biodata() {
   return GRUP.map(([judul, daftar]) => el("fieldset", {}, el("legend", { textContent: judul }),
-    ...daftar.map(([id, label, pola]) => {
+    ...daftar.map(([id, label, pola, petunjuk]) => {
       const input = id === "jurusan"
         ? el("select", { required: true }, el("option", { value: "", textContent: "Pilih jurusan" }),
             ...JURUSAN.map(j => el("option", { value: j, textContent: j })))
         : el("input", { required: true, placeholder: CONTOH[id] });
       input.value = data.biodata[id] || "";
-      if (pola) { input.pattern = pola; input.inputMode = "numeric"; input.title = label + " berupa " + pola.match(/\d+/)[0] + " angka"; }
+      if (pola) { input.pattern = pola; input.inputMode = "numeric"; input.title = petunjuk || (label + " berupa 10 angka"); }
       input.oninput = () => data.biodata[id] = input.value.trim();
       return el("label", { className: id === "jurusan" ? "lebar" : "" }, label, input);
     })));
