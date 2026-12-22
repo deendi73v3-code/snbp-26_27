@@ -187,18 +187,34 @@ function rincian(s) {
   $("detail").showModal();
 }
 
-// Format default. Ubah bagian ini jika format Excel resmi sudah ada.
+// Format export mengikuti contoh template nilai (satu kolom per mata pelajaran, satu semester per sheet).
+const WAJIB = new Set(["Pendidikan Agama", "Pendidikan Pancasila", "Bahasa Indonesia", "Bahasa Inggris", "Matematika"]);
+const TANDA_TIDAK_DIAMBIL = "x";
+
+function buatSheet(sumber, sem) {
+  const judul = ["NISN Siswa", ...MAPEL.map(([m]) => WAJIB.has(m) ? m + "*" : m)];
+  const baris = sumber.map(s => [String(s.nisn), ...MAPEL.map(([, aktif], i) => {
+    if (!aktif.includes(sem)) return TANDA_TIDAK_DIAMBIL;
+    const v = nilaiDari(s, i, sem);
+    return v === "" ? "" : Number(v);
+  })]);
+  const ws = XLSX.utils.aoa_to_sheet([
+    ["Jurusan Umum", "Nilai dari mata pelajaran yang tidak diambil oleh siswa tidak boleh kosong dan harus diisi dengan tanda 'X'"],
+    judul, ...baris]);
+  ws["!merges"] = [{ s: { r: 0, c: 1 }, e: { r: 0, c: judul.length - 1 } }];
+  ws["!cols"] = judul.map((_, c) => ({ wch: c ? 20 : 14 }));
+  return ws;
+}
+
 function ekspor() {
   const sumber = pilih.size ? semua.filter(s => pilih.has(idDari(s))) : tampilan;
   if (!sumber.length) return toast("Tidak ada data untuk diekspor.", true);
   if (!window.XLSX) return toast("Pustaka Excel gagal dimuat. Periksa internet.", true);
-  const judul = ["No", "Nama", "NISN", "Kelas", "Jurusan", "Sekolah", "No. HP", "Rata-rata",
-    ...MAPEL.flatMap(([mapel, aktif]) => aktif.map(sem => mapel + " (" + sem + ")"))];
-  const baris = sumber.map((s, n) => [n + 1, s.nama, s.nisn, s.kelas || "", s.jurusan, s.sekolah, s.no_hp || "", rata(s) == null ? "" : Number(rata(s).toFixed(2)),
-    ...MAPEL.flatMap(([, aktif], i) => aktif.map(sem => nilaiDari(s, i, sem)))]);
+  const pilihan = $("semesterEkspor").value;
+  const daftar = pilihan === "semua" ? SEMESTER : [SEMESTER[Number(pilihan) - 1]];
   const buku = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(buku, XLSX.utils.aoa_to_sheet([judul, ...baris]), "Nilai");
-  XLSX.writeFile(buku, "data-nilai-siswa.xlsx");
+  daftar.forEach(sem => XLSX.utils.book_append_sheet(buku, buatSheet(sumber, sem), "Semester " + (SEMESTER.indexOf(sem) + 1)));
+  XLSX.writeFile(buku, pilihan === "semua" ? "nilai-semua-semester.xlsx" : "nilai-semester-" + pilihan + ".xlsx");
   toast(sumber.length + " siswa diekspor");
 }
 
