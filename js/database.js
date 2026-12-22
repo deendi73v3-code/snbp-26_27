@@ -11,6 +11,12 @@ async function simpanData(data) {
     body: JSON.stringify(data)
   });
   if (res.status === 409) throw new Error("NISN ini sudah pernah dikirim. Hubungi admin untuk perbaikan.");
-  if (!res.ok) throw new Error("Gagal menyimpan (kode " + res.status + "). Periksa config.js dan schema.sql.");
+  if (!res.ok) {
+    const e = await res.json().catch(() => ({}));
+    const alasan = e.message || e.details || "";
+    const saran = /no_hp/.test(alasan) ? " Jalankan database/ganti-npsn-ke-hp.sql di Supabase."
+      : /kelas/.test(alasan) ? " Jalankan database/tambah-kelas.sql di Supabase." : "";
+    throw new Error("Gagal menyimpan (kode " + res.status + "): " + alasan + saran);
+  }
   return "Data berhasil disimpan ke database.";
 }
