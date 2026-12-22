@@ -9,6 +9,8 @@ const MAPEL = [
   ["Pendidikan Jasmani, Olahraga dan Kesehatan", ["10-1","10-2","11-1","11-2"]],
   ["Bahasa Indonesia", SEMESTER],
   ["Bahasa Inggris", SEMESTER],
+  ["Bahasa Sunda", ["10-1","10-2"]],
+  ["Bahasa Jepang", ["11-1","11-2"]],
   ["Matematika", SEMESTER],
   ["Pendidikan Agama", SEMESTER],
   ["Sejarah", ["10-1","10-2","11-1","11-2"]],

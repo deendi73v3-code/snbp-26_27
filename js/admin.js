@@ -9,7 +9,12 @@ function el(tag, props = {}, ...anak) {
   return e;
 }
 const idDari = s => s.id ?? s.nisn;
-const nilaiDari = (s, i, sem) => s.nilai?.[i]?.semester?.[sem] ?? "";
+// Dibaca berdasarkan NAMA mapel (bukan urutan) agar data lama tetap benar saat daftar mapel bertambah
+const nilaiDari = (s, i, sem) => {
+  const nama = MAPEL[i][0];
+  const m = s.nilai?.find(x => x.mapel === nama) || s.nilai?.find(x => x.mapel?.startsWith(nama));
+  return m?.semester?.[sem] ?? "";
+};
 function rata(s) {
   const a = (s.nilai || []).flatMap(m => Object.values(m.semester || {})).filter(Number.isFinite);
   return a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
