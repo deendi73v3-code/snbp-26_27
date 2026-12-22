@@ -168,3 +168,5 @@ dialog .aksi{display:flex;justify-content:space-between;margin-top:14px}
   .utama{padding:0 14px 14px}.atas{margin:0 -14px 16px;padding-inline:14px}
   .batang{grid-template-columns:1fr 110px}.batang i{grid-column:1/-1;grid-row:2}
 }
+
+#fRank{flex:0 1 380px;max-width:380px;margin:0}

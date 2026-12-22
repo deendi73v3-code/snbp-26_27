@@ -116,8 +116,24 @@ function tampilKuota() {
   }));
 }
 
+const urutanRanking = () => semua.filter(s => s.jurusan === $("fRank").value).map(s => [s, rata(s)]).sort((a, b) => (b[1] ?? -1) - (a[1] ?? -1));
+
+function eksporRanking() {
+  const urutan = urutanRanking(), jurusan = $("fRank").value;
+  if (!urutan.length) return toast("Belum ada siswa di jurusan ini.", true);
+  if (!window.XLSX) return toast("Pustaka Excel gagal dimuat. Periksa internet.", true);
+  const baris = urutan.map(([s, r], i) => [i + 1, s.nama, String(s.nisn), s.kelas || "", s.sekolah || "", s.no_hp || "",
+    jmlSem(s) + "/" + SEMESTER.length + " semester", r == null ? "" : Number(r.toFixed(2))]);
+  const ws = XLSX.utils.aoa_to_sheet([["Peringkat", "Nama siswa", "NISN", "Kelas", "Sekolah", "No. HP", "Nilai rapor", "Rata-rata"], ...baris]);
+  ws["!cols"] = [10, 28, 14, 14, 26, 16, 16, 12].map(wch => ({ wch }));
+  const buku = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(buku, ws, jurusan.replace(/[\\/?*\[\]:]/g, " ").slice(0, 31));
+  XLSX.writeFile(buku, "ranking-" + jurusan.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".xlsx");
+  toast("Ranking " + urutan.length + " siswa diekspor");
+}
+
 function tampilRanking() {
-  const urutan = semua.filter(s => s.jurusan === $("fRank").value).map(s => [s, rata(s)]).sort((a, b) => (b[1] ?? -1) - (a[1] ?? -1));
+  const urutan = urutanRanking();
   $("rank").replaceChildren(...(urutan.length ? urutan.map(([s, r], i) => el("tr", {}, el("td", { textContent: MEDALI[i] || i + 1 }),
     el("td", {}, el("strong", { textContent: s.nama })), el("td", { textContent: s.kelas || "-" }),
     el("td", { textContent: jmlSem(s) + "/" + SEMESTER.length + " semester" }), el("td", {}, el("strong", { textContent: fmt(r) }))))
@@ -216,6 +232,7 @@ $("cari").onsubmit = e => { e.preventDefault(); saring(); };
 $("nama").oninput = $("fJurusan").onchange = saring;
 $("fSemester").onchange = render;
 $("fRank").onchange = tampilRanking;
+$("eksporRank").onclick = eksporRanking;
 $("ekspor").onclick = ekspor;
 $("prev").onclick = () => { hal--; render(); };
 $("next").onclick = () => { hal++; render(); };
