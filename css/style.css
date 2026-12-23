@@ -182,3 +182,10 @@ dialog .aksi{display:flex;justify-content:space-between;margin-top:14px}
   .tabel-nilai td[data-label]::before{content:attr(data-label);display:block;font-size:.78rem;color:var(--redup);margin-bottom:3px}
   .tabel-nilai td input{min-height:48px;font-size:1.15rem;text-align:center}
 }
+
+/* Dialog konfirmasi simpan */
+#konfirmasi{width:min(440px,92vw);color:var(--teks)}
+#konfirmasi::backdrop{background:#102a4c80}
+#konfirmasi .aksi{display:flex;flex-direction:column-reverse;gap:10px;margin-top:16px}
+#konfirmasi button{width:100%;margin:0;padding:12px 16px;color:#fff;text-align:center}
+#konfirmasi button.sekunder{color:var(--biru);background:#fff}

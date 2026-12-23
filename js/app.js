@@ -92,6 +92,12 @@ $("form").onsubmit = async e => {
   e.preventDefault();
   if (sesi === 1) return pindah(2);
   if (!e.target.reportValidity()) return;
+  $("konfirmasi").showModal();
+};
+$("batal").onclick = () => $("konfirmasi").close();
+$("ya").onclick = () => { $("konfirmasi").close(); kirim(); };
+
+async function kirim() {
   $("lanjut").disabled = true;
   try {
     const nilai = MAPEL.map(([mapel, aktif], i) => ({
@@ -100,11 +106,11 @@ $("form").onsubmit = async e => {
     const hasil = await simpanData({ ...data.biodata, nilai });
     selesai = true;
     $("isi").replaceChildren(el("h2", { textContent: "Selesai ✓" }), el("p", { textContent: hasil }));
-    document.querySelector(".aksi").hidden = true;
+    $("form").querySelector(".aksi").hidden = true;
   } catch (err) {
     $("pesan").textContent = err.message;
     $("lanjut").disabled = false;
   }
-};
+}
 
 tampil();
