@@ -59,8 +59,8 @@ const dataDemo = () => JSON.parse(localStorage.getItem("nilai_demo") || "[]").re
 /* ---------- Tampilan ---------- */
 const JURUSAN_ADMIN = ["Teknik Mesin", "Teknik Otomotif", "Teknik Pengelasan dan Fabrikasi Logam", "Pengembangan Perangkat Lunak dan Gim",
   "Teknik Jaringan Komputer dan Telekomunikasi", "Akuntansi dan Keuangan Lembaga", "Desain Komunikasi Visual", "Desain Produksi Busana"];
-const KUOTA_DEFAULT = 40;      // kuota tiap jurusan
-const KUOTA = {};              // contoh khusus: { "Teknik Mesin": 36 }
+const KUOTA_DEFAULT = null;    // null = belum ada batas kuota (isi angka, misalnya 40, jika kuota resmi sudah ada)
+const KUOTA = {};              // kuota khusus per jurusan, contoh: { "Teknik Mesin": 36 }
 const MEDALI = ["🥇", "🥈", "🥉"];
 const samar = n => n && n.length === 10 ? n.slice(0, 3) + "•••••" + n.slice(-2) : n;
 const semAktif = () => $("fSemester").value;
@@ -113,8 +113,12 @@ function render() {
 }
 
 function tampilKuota() {
+  const jml = j => semua.filter(s => s.jurusan === j).length;
+  const terbanyak = Math.max(1, ...daftarJurusan().map(jml));
   $("kuota").replaceChildren(...daftarJurusan().map(j => {
-    const n = semua.filter(s => s.jurusan === j).length, k = KUOTA[j] ?? KUOTA_DEFAULT;
+    const n = jml(j), k = KUOTA[j] ?? KUOTA_DEFAULT;
+    if (k == null) return el("div", { className: "batang" }, el("span", { textContent: j }),
+      el("i", {}, el("b", { style: "width:" + (n / terbanyak * 100) + "%" })), el("em", { textContent: n + " siswa" }));
     return el("div", { className: "batang" }, el("span", { textContent: j }),
       el("i", {}, el("b", { style: "width:" + Math.min(100, n / k * 100) + "%" })),
       el("em", { className: n >= k ? "penuh" : "", textContent: n + " / " + k + (n >= k ? " ✓ Terpenuhi" : "") }));
